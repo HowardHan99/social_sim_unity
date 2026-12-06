@@ -1,64 +1,170 @@
 fileFormatVersion: 2
 guid: 43c043b583867f54f8bb18939eeda59c
 ModelImporter:
-  serializedVersion: 22
-  fileIDToRecycleName:
-    100000: Head
-    100002: Hips
-    100004: LeftArm
-    100006: LeftFoot
-    100008: LeftForeArm
-    100010: LeftHand
-    100012: LeftLeg
-    100014: LeftShoulder
-    100016: LeftToeBase
-    100018: LeftUpLeg
-    100020: Neck
-    100022: Reference
-    100024: RightArm
-    100026: RightFoot
-    100028: RightForeArm
-    100030: RightHand
-    100032: RightLeg
-    100034: RightShoulder
-    100036: RightToeBase
-    100038: RightUpLeg
-    100040: //RootNode
-    100042: Spine
-    100044: Spine1
-    100046: Spine2
-    100048: Spine3
-    400000: Head
-    400002: Hips
-    400004: LeftArm
-    400006: LeftFoot
-    400008: LeftForeArm
-    400010: LeftHand
-    400012: LeftLeg
-    400014: LeftShoulder
-    400016: LeftToeBase
-    400018: LeftUpLeg
-    400020: Neck
-    400022: Reference
-    400024: RightArm
-    400026: RightFoot
-    400028: RightForeArm
-    400030: RightHand
-    400032: RightLeg
-    400034: RightShoulder
-    400036: RightToeBase
-    400038: RightUpLeg
-    400040: //RootNode
-    400042: Spine
-    400044: Spine1
-    400046: Spine2
-    400048: Spine3
-    7400000: Sit_Idle_01
-    9500000: //RootNode
-    2186277476908879412: ImportLogs
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: Head
+  - first:
+      1: 100002
+    second: Hips
+  - first:
+      1: 100004
+    second: LeftArm
+  - first:
+      1: 100006
+    second: LeftFoot
+  - first:
+      1: 100008
+    second: LeftForeArm
+  - first:
+      1: 100010
+    second: LeftHand
+  - first:
+      1: 100012
+    second: LeftLeg
+  - first:
+      1: 100014
+    second: LeftShoulder
+  - first:
+      1: 100016
+    second: LeftToeBase
+  - first:
+      1: 100018
+    second: LeftUpLeg
+  - first:
+      1: 100020
+    second: Neck
+  - first:
+      1: 100022
+    second: Reference
+  - first:
+      1: 100024
+    second: RightArm
+  - first:
+      1: 100026
+    second: RightFoot
+  - first:
+      1: 100028
+    second: RightForeArm
+  - first:
+      1: 100030
+    second: RightHand
+  - first:
+      1: 100032
+    second: RightLeg
+  - first:
+      1: 100034
+    second: RightShoulder
+  - first:
+      1: 100036
+    second: RightToeBase
+  - first:
+      1: 100038
+    second: RightUpLeg
+  - first:
+      1: 100040
+    second: //RootNode
+  - first:
+      1: 100042
+    second: Spine
+  - first:
+      1: 100044
+    second: Spine1
+  - first:
+      1: 100046
+    second: Spine2
+  - first:
+      1: 100048
+    second: Spine3
+  - first:
+      4: 400000
+    second: Head
+  - first:
+      4: 400002
+    second: Hips
+  - first:
+      4: 400004
+    second: LeftArm
+  - first:
+      4: 400006
+    second: LeftFoot
+  - first:
+      4: 400008
+    second: LeftForeArm
+  - first:
+      4: 400010
+    second: LeftHand
+  - first:
+      4: 400012
+    second: LeftLeg
+  - first:
+      4: 400014
+    second: LeftShoulder
+  - first:
+      4: 400016
+    second: LeftToeBase
+  - first:
+      4: 400018
+    second: LeftUpLeg
+  - first:
+      4: 400020
+    second: Neck
+  - first:
+      4: 400022
+    second: Reference
+  - first:
+      4: 400024
+    second: RightArm
+  - first:
+      4: 400026
+    second: RightFoot
+  - first:
+      4: 400028
+    second: RightForeArm
+  - first:
+      4: 400030
+    second: RightHand
+  - first:
+      4: 400032
+    second: RightLeg
+  - first:
+      4: 400034
+    second: RightShoulder
+  - first:
+      4: 400036
+    second: RightToeBase
+  - first:
+      4: 400038
+    second: RightUpLeg
+  - first:
+      4: 400040
+    second: //RootNode
+  - first:
+      4: 400042
+    second: Spine
+  - first:
+      4: 400044
+    second: Spine1
+  - first:
+      4: 400046
+    second: Spine2
+  - first:
+      4: 400048
+    second: Spine3
+  - first:
+      74: 7400000
+    second: Sit_Idle_01
+  - first:
+      95: 9500000
+    second: //RootNode
+  - first:
+      41386430: 2186277476908879412
+    second: ImportLogs
   externalObjects: {}
   materials:
-    importMaterials: 1
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 0
@@ -67,17 +173,18 @@ ModelImporter:
     bakeSimulation: 0
     resampleCurves: 1
     optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
     motionNodeName: 
     rigImportErrors: 
     rigImportWarnings: "Avatar Rig Configuration mis-match. Inbetween bone rotation
       in configuration does not match rotation in animation file:\n\t'Spine2' : rotation
       error = 6.336513 deg\n\t'Spine3' : rotation error = 4.752385 deg\n"
     animationImportErrors: 
-    animationImportWarnings: "\nClip 'Sit_Idle_01' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar to
-      improve retargeting quality.\n\t'Spine2' is inbetween humanoid transforms and
-      has rotation animation that will be discarded.\n\t'Spine3' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n"
+    animationImportWarnings: "\nClip 'Sit_Idle_01' has import animation warnings
+      that might lower retargeting quality:\nNote: Activate translation DOF on avatar
+      to improve retargeting quality.\n\t'Spine2' is inbetween humanoid transforms
+      and has rotation animation that will be discarded.\n\t'Spine3' is inbetween
+      humanoid transforms and has rotation animation that will be discarded.\n"
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
@@ -89,39 +196,85 @@ ModelImporter:
     animationWrapMode: 0
     extraExposedTransformPaths: []
     extraUserProperties: []
-    clipAnimations: []
+    clipAnimations:
+    - serializedVersion: 16
+      name: Sit_Idle_01
+      takeName: Sit_Idle_01
+      internalID: 7400000
+      firstFrame: -1
+      lastFrame: 312
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
     isReadable: 1
   meshes:
     lODScreenPercentages: []
     globalScale: 0.01
     meshCompression: 0
     addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 0
     importVisibility: 0
     importBlendShapes: 1
     importCameras: 0
     importLights: 0
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
     swapUVChannels: 0
     generateSecondaryUV: 0
     useFileUnits: 1
-    optimizeMeshForGPU: 1
     keepQuads: 0
     weldVertices: 1
+    bakeAxisConversion: 0
     preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
     indexFormat: 1
     secondaryUVAngleDistortion: 8
     secondaryUVAreaDistortion: 15.000001
     secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
     secondaryUVPackMargin: 4
     useFileScale: 0
+    strictVertexDataChecks: 0
   tangentSpace:
     normalSmoothAngle: 60
     normalImportMode: 0
     tangentImportMode: 4
     normalCalculationMode: 0
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 1
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
   importAnimation: 1
-  copyAvatar: 0
   humanDescription:
-    serializedVersion: 2
+    serializedVersion: 3
     human:
     - boneName: Hips
       humanName: Hips
@@ -424,14 +577,19 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
+    globalScale: 0.01
     rootMotionBoneName: 
-    rootMotionBoneRotation: {x: 0, y: 0, z: 0, w: 1}
     hasTranslationDoF: 0
     hasExtraRoot: 0
     skeletonHasParents: 0
   lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 3
   humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  importBlendShapeDeformPercent: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
   additionalBone: 0
   userData: 
   assetBundleName: 

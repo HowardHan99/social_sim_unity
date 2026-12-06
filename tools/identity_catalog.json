@@ -1,0 +1,1207 @@
+{
+ "_doc": "Pedestrian identity catalog for casting (tools/cast.py). Labelled by eye from front-lit face + body renders (D:/SEAN_trial_outputs/identity). ancestry = PERCEIVED appearance group for dataset-diversity bookkeeping only (white, black, east_asian, south_asian, middle_eastern, latino, mixed); age = child|young (~18-30)|adult (~30-45)|middle (~45-60)|older (60+); build = slim|average|heavy; outfit = clothing category; street = usable as an ordinary pedestrian on a street/corridor; face = face visible (no mask/helmet/veil).",
+ "rocketbox": {
+  "Business_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Female_02": {
+   "g": "f",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Female_03": {
+   "g": "f",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Female_04": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_01": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_02": {
+   "g": "m",
+   "age": "adult",
+   "anc": "east_asian",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_03": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_04": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_05": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "business",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_06": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "smart_casual",
+   "street": true,
+   "face": true
+  },
+  "Business_Male_07": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "smart_casual",
+   "street": true,
+   "face": true
+  },
+  "Chef_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "chef",
+   "street": false,
+   "face": true
+  },
+  "Construction_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_01": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "forestry",
+   "street": false,
+   "face": false
+  },
+  "Construction_Male_02": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_03": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_04": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_05": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_06": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_07": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Construction_Male_08": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "construction",
+   "street": false,
+   "face": true
+  },
+  "Delivery_Male_01": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_01": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_02": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_03": {
+   "g": "f",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_04": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_05": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_06": {
+   "g": "f",
+   "age": "middle",
+   "anc": "middle_eastern",
+   "build": "average",
+   "outfit": "hijab_dress",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_07": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_08": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_09": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_10": {
+   "g": "f",
+   "age": "adult",
+   "anc": "middle_eastern",
+   "build": "average",
+   "outfit": "abaya",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_11": {
+   "g": "f",
+   "age": "adult",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_12": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_13": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_14": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_15": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Adult_16": {
+   "g": "f",
+   "age": "adult",
+   "anc": "middle_eastern",
+   "build": "average",
+   "outfit": "burqa",
+   "street": true,
+   "face": false
+  },
+  "Female_Adult_17": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Female_Party_01": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "party",
+   "street": true,
+   "face": true
+  },
+  "Female_Party_02": {
+   "g": "f",
+   "age": "young",
+   "anc": "black",
+   "build": "slim",
+   "outfit": "party",
+   "street": true,
+   "face": true
+  },
+  "Fire_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Fire_Female_02": {
+   "g": "f",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Fire_Female_03": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Fire_Male_01": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": true
+  },
+  "Fire_Male_02": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Fire_Male_03": {
+   "g": "m",
+   "age": "adult",
+   "anc": "latino",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": true
+  },
+  "Fire_Male_04": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Fire_Male_05": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Fire_Male_06": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": true
+  },
+  "Fire_Male_07": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "firefighter",
+   "street": false,
+   "face": false
+  },
+  "Gardener_Male_01": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "workwear",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_01": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_02": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_03": {
+   "g": "m",
+   "age": "older",
+   "anc": "white",
+   "build": "average",
+   "outfit": "smart_casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_04": {
+   "g": "m",
+   "age": "young",
+   "anc": "black",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_05": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_06": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_07": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_08": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "smart_casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_09": {
+   "g": "m",
+   "age": "adult",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_10": {
+   "g": "m",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_11": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_12": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_13": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_14": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_15": {
+   "g": "m",
+   "age": "adult",
+   "anc": "south_asian",
+   "build": "average",
+   "outfit": "thobe",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_16": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_17": {
+   "g": "m",
+   "age": "adult",
+   "anc": "latino",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_18": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_19": {
+   "g": "m",
+   "age": "adult",
+   "anc": "middle_eastern",
+   "build": "average",
+   "outfit": "thobe_keffiyeh",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_20": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Male_Adult_21": {
+   "g": "m",
+   "age": "adult",
+   "anc": "middle_eastern",
+   "build": "average",
+   "outfit": "thobe_keffiyeh",
+   "street": true,
+   "face": true
+  },
+  "Medical_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "nurse",
+   "street": true,
+   "face": true
+  },
+  "Medical_Female_02": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "doctor",
+   "street": true,
+   "face": true
+  },
+  "Medical_Female_03": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "paramedic",
+   "street": true,
+   "face": true
+  },
+  "Medical_Male_01": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "doctor",
+   "street": true,
+   "face": true
+  },
+  "Medical_Male_02": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "paramedic",
+   "street": true,
+   "face": true
+  },
+  "Medical_Male_03": {
+   "g": "m",
+   "age": "older",
+   "anc": "white",
+   "build": "average",
+   "outfit": "doctor",
+   "street": true,
+   "face": true
+  },
+  "Medical_Male_04": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "surgeon",
+   "street": true,
+   "face": false
+  },
+  "Medical_Male_05": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "radiographer",
+   "street": true,
+   "face": false
+  },
+  "Military_Female_01": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": true
+  },
+  "Military_Female_02": {
+   "g": "f",
+   "age": "young",
+   "anc": "latino",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": true
+  },
+  "Military_Male_01": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": true
+  },
+  "Military_Male_02": {
+   "g": "m",
+   "age": "adult",
+   "anc": "latino",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": true
+  },
+  "Military_Male_03": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": false
+  },
+  "Military_Male_04": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": false
+  },
+  "Military_Male_05": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": true
+  },
+  "Military_Male_06": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average",
+   "outfit": "military",
+   "street": false,
+   "face": true
+  },
+  "Pilot_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "pilot",
+   "street": true,
+   "face": true
+  },
+  "Pilot_Female_02": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "pilot",
+   "street": true,
+   "face": true
+  },
+  "Pilot_Male_01": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "pilot",
+   "street": true,
+   "face": true
+  },
+  "Pilot_Male_02": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "pilot",
+   "street": true,
+   "face": true
+  },
+  "Pilot_Male_03": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "pilot",
+   "street": true,
+   "face": true
+  },
+  "Police_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "riot_police",
+   "street": false,
+   "face": false
+  },
+  "Police_Male_01": {
+   "g": "m",
+   "age": "adult",
+   "anc": "latino",
+   "build": "average",
+   "outfit": "police",
+   "street": true,
+   "face": true
+  },
+  "Police_Male_02": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "swat",
+   "street": false,
+   "face": false
+  },
+  "Police_Male_03": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "police",
+   "street": true,
+   "face": true
+  },
+  "Police_Male_04": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "police",
+   "street": true,
+   "face": true
+  },
+  "Police_Male_05": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "average",
+   "outfit": "police",
+   "street": true,
+   "face": true
+  },
+  "Police_Male_06": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "police",
+   "street": true,
+   "face": true
+  },
+  "Police_Male_07": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "police",
+   "street": true,
+   "face": true
+  },
+  "Security_Female_01": {
+   "g": "f",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "security",
+   "street": true,
+   "face": true
+  },
+  "Security_Male_01": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average",
+   "outfit": "security",
+   "street": true,
+   "face": true
+  },
+  "Sports_Female_01": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "swimwear",
+   "street": false,
+   "face": true
+  },
+  "Sports_Female_02": {
+   "g": "f",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "slim",
+   "outfit": "sportswear",
+   "street": true,
+   "face": true
+  },
+  "Sports_Male_01": {
+   "g": "m",
+   "age": "adult",
+   "anc": "white",
+   "build": "average",
+   "outfit": "swimwear",
+   "street": false,
+   "face": true
+  },
+  "Sports_Male_02": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "football_kit",
+   "street": true,
+   "face": true
+  },
+  "Sports_Male_03": {
+   "g": "m",
+   "age": "young",
+   "anc": "black",
+   "build": "slim",
+   "outfit": "football_kit",
+   "street": true,
+   "face": true
+  },
+  "Sports_Male_04": {
+   "g": "m",
+   "age": "young",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "sportswear",
+   "street": true,
+   "face": true
+  },
+  "Wood_Male_01": {
+   "g": "m",
+   "age": "adult",
+   "anc": "latino",
+   "build": "average",
+   "outfit": "workwear",
+   "street": true,
+   "face": true
+  },
+  "Mpfb_Child_Boy": {
+   "g": "m",
+   "age": "child",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Mpfb_Child_Girl": {
+   "g": "f",
+   "age": "child",
+   "anc": "white",
+   "build": "slim",
+   "outfit": "casual",
+   "street": true,
+   "face": true
+  },
+  "Mpfb_Older_Man": {
+   "g": "m",
+   "age": "older",
+   "anc": "white",
+   "build": "average",
+   "outfit": "suit",
+   "street": true,
+   "face": true
+  }
+ },
+ "metahuman": {
+  "Ada": {
+   "g": "f",
+   "age": "adult",
+   "anc": "black",
+   "build": "average"
+  },
+  "Aera": {
+   "g": "f",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "slim"
+  },
+  "Aoi": {
+   "g": "m",
+   "age": "older",
+   "anc": "east_asian",
+   "build": "average"
+  },
+  "Asha": {
+   "g": "f",
+   "age": "young",
+   "anc": "black",
+   "build": "slim"
+  },
+  "Bo": {
+   "g": "m",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "heavy"
+  },
+  "Bruce": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average"
+  },
+  "Cameron": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average"
+  },
+  "Celeste": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim"
+  },
+  "Etta": {
+   "g": "f",
+   "age": "adult",
+   "anc": "mixed",
+   "build": "slim"
+  },
+  "Grace": {
+   "g": "f",
+   "age": "older",
+   "anc": "white",
+   "build": "average"
+  },
+  "Isaiah": {
+   "g": "m",
+   "age": "middle",
+   "anc": "black",
+   "build": "average"
+  },
+  "Jelena": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim"
+  },
+  "Jorge": {
+   "g": "m",
+   "age": "middle",
+   "anc": "latino",
+   "build": "heavy"
+  },
+  "Kelvin": {
+   "g": "m",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "average"
+  },
+  "Lani": {
+   "g": "f",
+   "age": "older",
+   "anc": "east_asian",
+   "build": "average"
+  },
+  "Lorenzo": {
+   "g": "m",
+   "age": "older",
+   "anc": "latino",
+   "build": "average"
+  },
+  "Mateo": {
+   "g": "m",
+   "age": "young",
+   "anc": "latino",
+   "build": "slim"
+  },
+  "Mikel": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average"
+  },
+  "Omari": {
+   "g": "m",
+   "age": "adult",
+   "anc": "black",
+   "build": "average"
+  },
+  "Orlando": {
+   "g": "m",
+   "age": "middle",
+   "anc": "white",
+   "build": "average"
+  },
+  "Sunita": {
+   "g": "f",
+   "age": "young",
+   "anc": "south_asian",
+   "build": "slim"
+  },
+  "Trey": {
+   "g": "m",
+   "age": "young",
+   "anc": "black",
+   "build": "average"
+  },
+  "Tuya": {
+   "g": "f",
+   "age": "young",
+   "anc": "east_asian",
+   "build": "slim"
+  },
+  "Victor": {
+   "g": "m",
+   "age": "adult",
+   "anc": "latino",
+   "build": "average"
+  },
+  "Vivian": {
+   "g": "f",
+   "age": "young",
+   "anc": "white",
+   "build": "slim"
+  },
+  "Walter": {
+   "g": "m",
+   "age": "older",
+   "anc": "white",
+   "build": "average"
+  },
+  "Zuri": {
+   "g": "f",
+   "age": "young",
+   "anc": "black",
+   "build": "slim"
+  },
+  "Sookja": {
+   "g": "f",
+   "age": "older",
+   "anc": "east_asian",
+   "build": "slim"
+  },
+  "Dominic": {
+   "g": "m",
+   "age": "middle",
+   "anc": "pacific",
+   "build": "heavy"
+  }
+ }
+}

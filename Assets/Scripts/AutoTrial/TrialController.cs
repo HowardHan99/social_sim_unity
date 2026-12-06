@@ -95,6 +95,10 @@ namespace SEAN.AutoTrial
         private List<Transform> extraPedestrianTransforms = new List<Transform>();
         private List<IVI.INavigable> extraPedestrianNavAgents = new List<IVI.INavigable>();
         private List<Vector3> extraPedestrianReleaseDests = new List<Vector3>();
+        // Scripted-robot mode: each extra pedestrian's line start and speed (set by
+        // AutoTrialBootstrap after Initialize; same order as the lists above).
+        [System.NonSerialized] public List<Vector3> extraLineStarts;
+        [System.NonSerialized] public List<float> extraLineSpeeds;
 
         private float bootstrapStartTime;
         private float triggerDistanceMeters;
@@ -146,6 +150,25 @@ namespace SEAN.AutoTrial
             this.resolvedCamHeightWorldY = resolvedCamHeightWorldY;
             this.camHeightRaycastHit = camHeightRaycastHit;
             this.resolvedCamVfovDeg = resolvedCamVfovDeg;
+
+            if (config.controlledObservation != null && config.controlledObservation.enabled)
+            {
+                pedestrianNavAgent?.InitDest(pedestrianReleaseDest);
+                ReleaseRootMotionTranslation(pedestrianNavAgent);
+                if (pedestrianNavAgent != null)
+                {
+                    var guardian = pedestrianNavAgent.transform.GetComponent<S32AssertiveStraightLineGuardian>();
+                    if (guardian != null) guardian.Activate(pedestrianNavAgent.transform.position, pedestrianReleaseDest);
+                }
+                for (int i = 0; i < this.extraPedestrianNavAgents.Count; ++i)
+                {
+                    this.extraPedestrianNavAgents[i]?.InitDest(this.extraPedestrianReleaseDests[i]);
+                    ReleaseRootMotionTranslation(this.extraPedestrianNavAgents[i]);
+                }
+                ControlledObservationCapture.Begin(gameObject, config, robot.transform, povCam,
+                    pedestrian, this.extraPedestrianTransforms);
+                return;
+            }
 
             Directory.CreateDirectory(config.outDir);
             povDir = Path.Combine(config.outDir, "pov");
@@ -265,6 +288,11 @@ namespace SEAN.AutoTrial
             float pollStart = Time.time;
             Vector3 lastPollPos = robot.position;
             float lastPollTime = pollStart;
+            // captureStartDistanceMeters: release at triggerDistanceMeters as always, but hold
+            // t=0 back until the pair has closed to this distance (pedestrian already in gait).
+            bool released = false;
+            bool delayedCapture = config.captureStartDistanceMeters > 0f
+                && config.captureStartDistanceMeters < triggerDistanceMeters;
 
             while (true)
             {
@@ -309,7 +337,7 @@ namespace SEAN.AutoTrial
                     }
                 }
 
-                bool distTriggered = dist <= triggerDistanceMeters;
+                bool distTriggered = dist <= (released ? config.captureStartDistanceMeters : triggerDistanceMeters);
                 bool timedOut = Time.time - pollStart >= TriggerTimeoutSec;
 
                 if ((distTriggered || timedOut) && speedNow > MaxPlausibleTriggerSpeedMps)
@@ -328,6 +356,19 @@ namespace SEAN.AutoTrial
                     lastPollTime = Time.time;
                     yield return null;
                     continue;
+                }
+
+                if (released && (distTriggered || timedOut))
+                {
+                    Debug.Log("[AutoTrial] capture start: dist_to_pedestrian=" + dist.ToString("F3")
+                        + "m <= captureStartDistanceMeters=" + config.captureStartDistanceMeters.ToString("F2")
+                        + "m (robot speed=" + speedNow.ToString("F3") + " m/s) -- t=0.");
+                    robotSpeedAtTrigger = speedNow;
+                    startTime = Time.time;
+                    lastSampleTime = -pollDt;
+                    lastSamplePos = lastPollPos;
+                    StartCoroutine(RunLoop());
+                    yield break;
                 }
 
                 if (distTriggered || timedOut)
@@ -365,6 +406,24 @@ namespace SEAN.AutoTrial
                     {
                         extraPedestrianNavAgents[i]?.InitDest(extraPedestrianReleaseDests[i]);
                         ReleaseRootMotionTranslation(extraPedestrianNavAgents[i]);
+                        // Scripted-robot mode: a companion keeps pace on its own parallel line.
+                        if (extraPedestrianNavAgents[i] != null
+                            && extraPedestrianNavAgents[i].transform.GetComponent<ScriptedWalker>() != null)
+                        {
+                            // Conflict scenes: the walker's own timetable places it; no line.
+                        }
+                        else if (config.scriptedRobotSpeed > 0f && !config.scriptedPedFree && extraPedestrianNavAgents[i] != null
+                            && extraLineStarts != null && i < extraLineStarts.Count)
+                        {
+                            extraPedestrianNavAgents[i].transform.gameObject.AddComponent<ScriptedPedestrianLine>()
+                                .Activate(extraLineStarts[i], extraPedestrianReleaseDests[i], extraLineSpeeds[i]);
+                        }
+                        else if (config.scriptedRobotSpeed > 0f && !config.scriptedPedFree && extraPedestrianNavAgents[i] != null && i < 2)
+                        {
+                            Vector3 extraSpawn = (i == 0 ? config.pedestrian2SpawnPose : config.pedestrian3SpawnPose).Position;
+                            extraPedestrianNavAgents[i].transform.gameObject.AddComponent<ScriptedPedestrianLine>()
+                                .Activate(extraSpawn, extraPedestrianReleaseDests[i], config.scriptedPedSpeed);
+                        }
                     }
 
                     // Session 32 FIX B: if this pedestrian carries the Assertive straight-line
@@ -378,6 +437,26 @@ namespace SEAN.AutoTrial
                         {
                             straightLineGuardian.Activate(pedestrianNavAgent.transform.position, pedestrianReleaseDest);
                         }
+                        else if (config.scriptedRobotSpeed > 0f)
+                        {
+                            // From the configured spawn, not the live position: a frozen agent can be
+                            // nudged by social forces (corridor walls) while it waits for release.
+                            // A free (reacting) pedestrian is held on the line only for the approach,
+                            // released at 6 m -- before any personality reacts (all trigger inside ~4 m).
+                            pedestrianNavAgent.transform.gameObject.AddComponent<ScriptedPedestrianLine>()
+                                .Activate(config.spawnPose.Position, pedestrianReleaseDest,
+                                    config.scriptedPedFree ? 0f : config.scriptedPedSpeed,
+                                    config.scriptedPedFree ? config.scriptedPedReleaseMeters : 0f);
+                        }
+                    }
+
+                    if (delayedCapture)
+                    {
+                        released = true;
+                        lastPollPos = robot.position;
+                        lastPollTime = Time.time;
+                        yield return null;
+                        continue;
                     }
 
                     // The trigger frame's own robot position hasn't moved since the check above

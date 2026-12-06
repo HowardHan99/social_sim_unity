@@ -56602,18 +56602,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0090dc868407462595c89a640465cd44, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnGroups:
-  - label: Assertive
-    personality: 3
-    count: 1
-    spawnPoints:
-    - {fileID: 1893721620}
-    patrol: 1
-    patrolPointA: {fileID: 1063036501}
-    patrolPointB: {fileID: 1893721620}
-    appearancePrefabOverride: {fileID: 2545016321393287185, guid: cc027ecec2dc4d6681ad9a7de36abac9,
-      type: 3}
-    walkSpeedMultiplier: 1.5
+  spawnGroups: []
   agentPrefab: {fileID: 2545016321393287185, guid: cc027ecec2dc4d6681ad9a7de36abac9,
     type: 3}
   agents: []

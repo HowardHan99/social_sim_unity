@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 652ba38216c856d7836e9c1903754ea9, type: 3}
+  m_Name: MotionLibrary
+  m_EditorClassIdentifier: 
+  upstreamCommit: 0943055db6ec570bcef9f2c8b41c9e5467c808f9
+  motions:
+  - id: static_f_cell_phone_textmessage
+    clip: {fileID: 1827226128182048838, guid: 60a742848fbb90d4eab9c4b604b66656, type: 3}
+    locomotion: 0
+    requiredProp: phone
+    authoredSpeed: 0
+  - id: static_f_crouch_idle
+    clip: {fileID: 1827226128182048838, guid: 45c38de44082e9b4f9245fa5e9956b89, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_f_documents_check
+    clip: {fileID: 1827226128182048838, guid: a4088ffcba87a9b4d9a89785413eb907, type: 3}
+    locomotion: 0
+    requiredProp: documents
+    authoredSpeed: 0
+  - id: static_f_gestic_listen_neutral_01
+    clip: {fileID: 1827226128182048838, guid: b27fa71492e550243b63ca60133af631, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_f_gestic_talk_neutral_01
+    clip: {fileID: 1827226128182048838, guid: 5d7a48322aca16b44bd9038d97ea8e8a, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_f_idle_look_around_01
+    clip: {fileID: 1827226128182048838, guid: 36b512b61f354274482e83475de23fe1, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_f_idle_neutral_01
+    clip: {fileID: 1827226128182048838, guid: fd4b67aab5672064faa4fdc57f796e59, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_f_idle_waiting_01
+    clip: {fileID: 1827226128182048838, guid: 4beea0236ca70174e8ff53b6755a128c, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_f_sit_chair_idle_neutral_01
+    clip: {fileID: 1827226128182048838, guid: c8d67dcbac34a994b928955ccd8c29ca, type: 3}
+    locomotion: 0
+    requiredProp: chair
+    authoredSpeed: 0
+  - id: static_f_wave_01
+    clip: {fileID: 1827226128182048838, guid: 7f7ce960178584d4080ad6c0261ae6ca, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_cell_phone_textmessage
+    clip: {fileID: 1827226128182048838, guid: 4e3878fe2cbb56c4b96408c8560701cc, type: 3}
+    locomotion: 0
+    requiredProp: phone
+    authoredSpeed: 0
+  - id: static_m_crouch_idle
+    clip: {fileID: 1827226128182048838, guid: 9873c8ebbfd657f4da55a86ec52e2a5c, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_documents_check
+    clip: {fileID: 1827226128182048838, guid: 99398140f9c0176458aaf56427a81946, type: 3}
+    locomotion: 0
+    requiredProp: documents
+    authoredSpeed: 0
+  - id: static_m_gestic_listen_neutral_01
+    clip: {fileID: 1827226128182048838, guid: f061790b3771d004db5ba8daaa13b625, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_gestic_talk_neutral_01
+    clip: {fileID: 1827226128182048838, guid: 194689aefd771874788481be068d01a0, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_idle_look_around_01
+    clip: {fileID: 1827226128182048838, guid: d36157ce1367d42469da035af6a759a1, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_idle_neutral_01
+    clip: {fileID: 1827226128182048838, guid: 8592d5b87ee464a45a10103c8fc4422d, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_idle_waiting_01
+    clip: {fileID: 1827226128182048838, guid: 05a92caf08c1740498cd7c8dbaa5f833, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: static_m_sit_chair_idle_neutral_01
+    clip: {fileID: 1827226128182048838, guid: 149a0e1ff917c564c9ba39bc0690111f, type: 3}
+    locomotion: 0
+    requiredProp: chair
+    authoredSpeed: 0
+  - id: static_m_wave_01
+    clip: {fileID: 1827226128182048838, guid: a2bba406b3f029b47becc15e8b99c77d, type: 3}
+    locomotion: 0
+    requiredProp: 
+    authoredSpeed: 0
+  - id: xy_f_walk_neutral_01
+    clip: {fileID: 1827226128182048838, guid: ecaf8c1c03aab2e44b0ba585925b2c8f, type: 3}
+    locomotion: 1
+    requiredProp: 
+    authoredSpeed: 1.1611931
+  - id: xy_f_walk_slow_01
+    clip: {fileID: 1827226128182048838, guid: 01e7788b32649444fa5b3b64b0a9851c, type: 3}
+    locomotion: 1
+    requiredProp: 
+    authoredSpeed: 0.8438318
+  - id: xy_m_walk_neutral_01
+    clip: {fileID: 1827226128182048838, guid: f8fa01e8842fc6349bc7920d5b8c1d65, type: 3}
+    locomotion: 1
+    requiredProp: 
+    authoredSpeed: 0.99693966
+  - id: xy_m_walk_slow_01
+    clip: {fileID: 1827226128182048838, guid: 15aabe41ddb3dc9439355501ec5efadb, type: 3}
+    locomotion: 1
+    requiredProp: 
+    authoredSpeed: 0.78296345

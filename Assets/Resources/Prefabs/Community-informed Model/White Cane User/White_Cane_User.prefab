@@ -185,15 +185,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   prop: {fileID: 4654992008091602519}
-  handBone: 21
+  handBone: 10
   autoTagBoneName: Bip01 Head
-  localPosition: {x: 0.01, y: -0.2, z: 0}
+  localPosition: {x: 0, y: 0, z: 0}
   localEulerAngles: {x: 0, y: 0, z: 0}
   localScale: {x: 2, y: 2, z: 2}
   captureOffsetFromCurrentPoseOnStart: 0
   applyLocalScale: 1
-  align: 0
-  alignOffset: {x: 0, y: 0.075, z: 0.25}
+  align: 3
+  alignOffset: {x: 0, y: 0, z: 0}
   levelToBody: 1
   levelRotationOffset: {x: 0, y: 0, z: 0}
   orientLongAxisForwardDown: 0
@@ -448,8 +448,13 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: dc548c50db7be304bb1ba97cb3d5ed48,
         type: 3}
       propertyPath: m_Controller
-      value: 
+      value:
       objectReference: {fileID: 9100000, guid: 527e827c9d23d00478f18a26039aa94f, type: 2}
+    - target: {fileID: 5866666021909216657, guid: dc548c50db7be304bb1ba97cb3d5ed48,
+        type: 3}
+      propertyPath: m_Avatar
+      value:
+      objectReference: {fileID: 9000000, guid: f2eebe181d631d15dadafcc2e045c73e, type: 3}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dc548c50db7be304bb1ba97cb3d5ed48, type: 3}
 --- !u!4 &6129114895708985587 stripped

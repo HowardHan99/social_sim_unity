@@ -65,6 +65,7 @@ namespace SEAN.AutoTrial
         /// </summary>
         public float stopDistance = 6.5f;
         public const string StopDistanceEnv = "AUTOTRIAL_S68_STOP_DIST";
+        public const string CrouchCompleteDistanceEnv = "AUTOTRIAL_S68_CROUCH_DONE_DIST";
 
         // ---- S113 PART 1: the coupled triple, solved at STOP entry from the measured closure ----
         //
@@ -138,6 +139,10 @@ namespace SEAN.AutoTrial
         /// something go by is also simply what a curious bystander does.
         /// </summary>
         public float lateralClearance = 1.2f;
+        /// <summary>Reaction unit test: the sideways step is walked slowly (~0.13 m/s, the body keeps
+        /// facing along its route), so from the 0.8 m pass offset 1.2 m takes ~4 s and the crouch
+        /// lands with the robot at 2 m, at the edge of the POV frame.</summary>
+        public const string LateralClearanceEnv = "AUTOTRIAL_S68_LATERAL";
         /// <summary>Overshoot, because the robot advances while the step is being taken and the
         /// clearance is measured against a line that moves with it.</summary>
         public float sidestepMargin = 0.5f;
@@ -262,9 +267,13 @@ namespace SEAN.AutoTrial
             float sd0 = stopDistance;
             stopDistance = EnvOverride(StopDistanceEnv, stopDistance, "stopDistance");
             stopExplicit = stopDistance != sd0;   // S113: an explicit override is never re-solved
+            // Reaction unit test: the crouch must be done before the robot's decision point (~6.3 m
+            // when the pedestrian has stopped), not at the default 4.25 m.
+            crouchCompleteDistance = EnvOverride(CrouchCompleteDistanceEnv, crouchCompleteDistance, "crouchCompleteDistance");
             float su0 = standUpDistance;
             standUpDistance = EnvOverride(StandUpDistanceEnv, standUpDistance, "standUpDistance");
             standUpExplicit = standUpDistance != su0;   // S113: an explicit override is never re-solved
+            lateralClearance = EnvOverride(LateralClearanceEnv, lateralClearance, "lateralClearance");
 
             modulator.velocityOverride = this;
             stateEnteredAt = Time.time;

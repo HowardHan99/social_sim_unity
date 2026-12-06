@@ -242,6 +242,14 @@ namespace SEAN.Scenario.Agents
 
             if (inspectorSuppressNativeReaction) return Scale(socialForceVelocity);
 
+            // Any other personality with an installed override (GentleYield) asks it first too;
+            // Curious keeps asking inside ModulateCurious, as before.
+            if (velocityOverride != null && personality != PersonalityType.Curious
+                && velocityOverride.TryModulate(socialForceVelocity, self, robot, out Vector3 overridden))
+            {
+                return overridden;
+            }
+
             switch (personality)
             {
                 case PersonalityType.Scared:

@@ -1,0 +1,45 @@
+#!/bin/bash
+# Stand-in for `docker` when ROS runs natively in WSL (Ubuntu-20.04 + Noetic + ~/sim_ws) instead of
+# in the `ros` container. run_trial.py only ever talks to that one container, so this handles just
+# the forms it uses: `exec [-d] [-u USER] [-it] ros bash -lc CMD`, `cp ros:SRC DST`, `info`, `ps`.
+# Put this directory first on PATH (tools/wsl/run_trial_wsl.sh does).
+
+ROS_SETUP='source /opt/ros/noetic/setup.bash; source ~/sim_ws/devel/setup.bash;'
+
+case "$1" in
+  info)
+    # DockerRootDir: there is no separate docker filesystem, ROS writes to the host.
+    echo "/"
+    ;;
+  ps)
+    echo "CONTAINER ID   IMAGE   NAMES"
+    echo "native         ros     ros"
+    ;;
+  cp)
+    src="${2#*:}"
+    cp "${src//\/home\/sheng/$HOME}" "$3"
+    ;;
+  exec)
+    shift
+    detach=0
+    while [[ "$1" == -* ]]; do
+      case "$1" in
+        -d) detach=1 ;;
+        -u) shift ;;  # no root here; commands that need it fail and run_trial reports it
+      esac
+      shift
+    done
+    shift  # container name
+    if [[ "$1" == "bash" && "$2" == "-lc" ]]; then cmd="$3"; else cmd="$*"; fi
+    cmd="${cmd//\/home\/sheng/$HOME}"
+    if [[ $detach == 1 ]]; then
+      setsid nohup bash -lc "$ROS_SETUP $cmd" >/dev/null 2>&1 < /dev/null &
+    else
+      exec bash -lc "$ROS_SETUP $cmd"
+    fi
+    ;;
+  *)
+    echo "tools/wsl/docker: unsupported command: $*" >&2
+    exit 1
+    ;;
+esac

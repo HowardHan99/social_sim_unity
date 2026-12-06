@@ -177,6 +177,14 @@ public sealed class SpecialPopulationSpawner : MonoBehaviour
             bool keepBike = livePopulation == Population.Cyclist && liveMotion == Motion.Moving
                 && behaviour.GetType().FullName == "IVI.BikeAnimateInPlace";
             if (keepBike) { behaviour.enabled = true; hasBikeLock = true; continue; }
+            // Props (white cane, glasses, phone, leash grip) are parented to the hand/head only
+            // by this component at Start; destroying it leaves them floating at the prefab pose.
+            if (behaviour.GetType().FullName == "IVI.AttachPropToHand") { behaviour.enabled = true; continue; }
+            // Walker user: leans the spine forward after the Animator so the hands reach the frame.
+            if (behaviour.GetType().FullName == "IVI.WalkerSpineLean") { behaviour.enabled = true; continue; }
+            // Dog walker: Awake moves the dog out of the leash (which AttachPropToHand then parents
+            // to the hand) and draws the rope; without it the dog is carried up into the hand.
+            if (behaviour.GetType().FullName == "IVI.DynamicLeash") { behaviour.enabled = true; continue; }
             behaviour.enabled = false;
             Destroy(behaviour);
         }

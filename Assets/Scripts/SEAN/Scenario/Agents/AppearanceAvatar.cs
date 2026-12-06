@@ -31,6 +31,18 @@ namespace SEAN.Scenario.Agents
         {
             GameObject avatarPrefab = avatars[Random.Range(0, avatars.Length)];
             avatarObject = Instantiate(avatarPrefab, transform.position, transform.rotation);
+            // Some avatars ship a first-person rig for user studies (Wheelchair_Female's
+            // wheelchairCamera: Camera + AudioListener + CameraScript). As a pedestrian that is an
+            // extra live camera in the scene -- it froze batchmode AutoTrial runs on the first
+            // rendered frame -- so pedestrians never keep cameras.
+            foreach (var cam in avatarObject.GetComponentsInChildren<Camera>(true))
+            {
+                cam.enabled = false;
+                var listener = cam.GetComponent<AudioListener>();
+                if (listener != null) listener.enabled = false;
+                var camScript = cam.GetComponent<IVI.CameraScript>();
+                if (camScript != null) camScript.enabled = false;
+            }
             // Some character packages (e.g. White_Cane_User) put the Animator on a nested
             // child instead of the root, and may carry extra prop/animal Animators too -- use
             // the shared picker (self/children, preferring Humanoid) so this stays in sync with
@@ -51,6 +63,11 @@ namespace SEAN.Scenario.Agents
             {
                 Debug.LogError($"[AppearanceAvatar] No Animator found anywhere under avatar prefab "
                     + $"'{avatarPrefab.name}' -- spawning unanimated so SFAgent/navigation still attaches.", this);
+            }
+            // The community Cyclist's riding clip leaves the hands off this bike's handlebar.
+            if (animator != null && animator.isHuman && global::SEAN.AutoTrial.CyclistGripIKHelper.HasHandlebar(avatarObject))
+            {
+                animator.gameObject.AddComponent<global::SEAN.AutoTrial.CyclistGripIK>();
             }
             if (SEAN.instance)
             {

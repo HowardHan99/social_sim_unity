@@ -11,6 +11,8 @@ namespace SEAN.AutoTrial
     [Serializable]
     public class AutoTrialConfig
     {
+        // Opt-in controlled observation. Null preserves the original SLATE pipeline.
+        public ControlledObservationSettings controlledObservation;
         // Session 35 BLOCK 4 (FIX 8/9): optional additional pedestrians beyond the primary one
         // below -- `dyad` (--scenario dyad) uses exactly one (pedestrian2); `--ped-count 3` uses
         // both. Same on/off convention as hasGoalPose/hasPedGoalPose (JsonUtility can't represent
@@ -156,6 +158,11 @@ namespace SEAN.AutoTrial
         // untouched, every existing caller's behavior is unchanged. Zone A only.
         public string mixamoClip = "";
 
+        // Opt-in pinned Rocketbox motion; empty keeps existing behavior.
+        public string rocketboxMotion = "";
+        // Explicit acknowledgement that required phone/documents/chair props were staged.
+        public bool rocketboxPropsStaged = false;
+
         // Session 41 TASK 4: attach the carried-box primitive to the pedestrian's hands.
         public bool carriedBox = false;
 
@@ -164,8 +171,99 @@ namespace SEAN.AutoTrial
         public float corridorWidthMeters = 2.0f;
         public float corridorLengthMeters = 12.0f;
 
+        // Scripted-robot mode (ScriptedRobotDriver): > 0 drives the robot along a fixed straight
+        // line toward goalPose at this constant speed, with no ROS planner and no robot-side
+        // evasion. 0 (default) keeps the ROS-driven trial unchanged.
+        public float scriptedRobotSpeed = 0f;
+        // > 0 starts capture (t=0) only once the distance drops to this value, after the
+        // pedestrian was already released at triggerDistanceMeters -- so the clip opens with the
+        // pedestrian in steady gait instead of starting from a stand. 0 = capture at release.
+        public float captureStartDistanceMeters = 0f;
+        // Scripted-robot mode: > 0 moves the pedestrian along its line at exactly this speed
+        // (ScriptedPedestrianLine); 0 lets its own locomotion set the progress.
+        public float scriptedPedSpeed = 0f;
+        // Scripted-robot mode: seeds the robot's avoidance parameters (onset, clearance, slowdown,
+        // recovery), so repetitions vary a little while every pedestrian type sees the same robot.
+        public int scriptedRobotSeed = 0;
+        // Scripted-robot mode: true leaves the pedestrian free (no ScriptedPedestrianLine), for
+        // reaction stimuli where its sidestep/stop/approach toward the robot IS the behaviour.
+        public bool scriptedPedFree = false;
+        // ... and the robot distance at which that free pedestrian's approach line hold lets go.
+        public float scriptedPedReleaseMeters = 6f;
+        // Scripted-robot mode: "sidewalk" lays the residential street over the encounter
+        // (SidewalkEnvironment); empty keeps the Outdoor plaza.
+        public string environment = "";
+        // Scripted-robot mode: avoid a stand-in on the pedestrian's line instead of the real
+        // pedestrian, so the robot's path is the same whatever the pedestrian does.
+        public bool robotNominalPedestrian = false;
+        // Reaction unit test: > 0 moves the Surprised trigger, the Assertive stop and the
+        // GentleYield side-on turn to this robot distance.
+        public float reactionDistanceMeters = 0f;
+        // Scripted robot: > 0 replaces the avoidance onset range (metres ahead of the pedestrian).
+        public float robotAvoidOnsetMin = 0f;
+        public float robotAvoidOnsetMax = 0f;
+        // Reaction unit test: "texting" (phone, never reacts) or "photo" (stops to photograph the
+        // robot) -- PhoneBehaviour.
+        public string phoneMode = "";
+        // Type unit test: the pedestrian pushes a baby stroller (StrollerBehaviour).
+        public bool stroller = false;
+        // Special populations (AssistiveBehaviour): bed | wheelchair | ivpole | crutches | wheelchair_user; rider = seated appearance.
+        public string assist = "";
+        public string assistRider = "";
+        // Reaction unit test: replace the stock Mixamo reaction gestures with the Kimodo reaction
+        // clips (ReactionClipOverride). scaredFlinch adds a startle before Scared's flee; without
+        // it Scared is a plain move-out-of-the-way (shown as "yield").
+        public bool reactionClips = false;
+        public bool scaredFlinch = true;
+        // Reaction unit test: GentleYield, an early slow give-way (shown as "gentle").
+        public bool gentleYield = false;
+        // Reaction unit test: one scripted timeline per reaction (ReactionDirector), all started at
+        // reactionOnsetMeters robot distance. Empty = the older per-personality reactions.
+        public string reactionScript = "";
+        public float reactionOnsetMeters = 8f;
+        // Conflict scenes: this pedestrian's whole path as a timetable on the scene clock
+        // (ScriptedWalker; "s:x:z|..." in the robot's frame). Empty = not a scripted walker.
+        public string walkKeys = "";
+        public float walkAppearAt = -1f, walkVanishAt = -1f, walkFaceYaw = 999f;
+        public bool walkLookAtRobot = false;
+        // Conflict scenes: --element specs for the commercial environments (bus stop, bus, kiosk...),
+        // and the scene clock at which the scripted robot brakes to a stop (0 = never).
+        public string sceneElements = "";
+        // busstreet look (2026-11-19): weather overcast|sunny|rain|fog|dusk|snow, surface smooth|cracked|cobble|wet|broken.
+        public string weather = "overcast";
+        public string surface = "smooth";
+        public float scriptedRobotStopAtClock = 0f;
+        // Study scenes (2026-12): the primary pedestrian only anchors the capture trigger; hidden so every visible person is designed.
+        public bool hidePrimary = false;
+        // Composite scenes: any number of further pedestrians, each with its own appearance, line,
+        // speed and behaviour (in addition to pedestrian2/3).
+        public ExtraPedestrian[] extraPedestrians = new ExtraPedestrian[0];
+
         public CameraParams camera = new CameraParams();
         public int jpgQuality = 85;
+    }
+
+    /// <summary>One further pedestrian of a composite scene (--extra-ped in run_trial.py).</summary>
+    [Serializable]
+    public class ExtraPedestrian
+    {
+        public string appearance = "male_adult_01";
+        public string personality = "Indifferent";
+        public PoseXYZYaw spawnPose;
+        public PoseXYZYaw goalPose;
+        // Scripted-robot mode: walks its line at this speed (0 = the primary's scriptedPedSpeed).
+        public float speed = 0f;
+        public string phoneMode = "";
+        public bool stroller = false;
+        // Special populations (AssistiveBehaviour): bed | wheelchair | ivpole | crutches | wheelchair_user; rider = seated appearance.
+        public string assist = "";
+        public string assistRider = "";
+        public string reactionScript = "";
+        public float reactionOnsetMeters = 8f;
+        public string label = "";
+        public string keys = "";
+        public float appearAt = -1f, vanishAt = -1f, faceYaw = 999f;
+        public bool lookAtRobot = false;
     }
 
     [Serializable]

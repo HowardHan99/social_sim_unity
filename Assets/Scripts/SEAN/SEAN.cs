@@ -64,6 +64,7 @@ namespace SEAN
 
         #region arguments
         public int RosConnectionPort = 10000;
+        private bool rosPortFromArgs = false;
 
         // TODO: configure other command line options
         private void ParseCommandLineArgs()
@@ -75,6 +76,7 @@ namespace SEAN
                 if (args[i] == "-ros-tcp-port")
                 {
                     RosConnectionPort = Int32.Parse(value);
+                    rosPortFromArgs = true;
                 }
                 else if (args[i] == "-evaluation-mode")
                 {
@@ -204,6 +206,11 @@ namespace SEAN
 
 #if !UNITY_EDITOR
             ROSConnection.instance.RosPort = RosConnectionPort;
+#else
+            // Editor runs keep the prefab's port unless one is passed explicitly (AutoTrial on WSL,
+            // where Windows' port 10000 can already be taken).
+            if (rosPortFromArgs)
+                ROSConnection.instance.RosPort = RosConnectionPort;
 #endif
         }
 

@@ -46,6 +46,9 @@ namespace SEAN.AutoTrial
             // package has no .prefab at all (raw FBX/controller only) and is out of scope for v1.
             { "wheelchair_user", "Prefabs/WheelChairUserContainer" },
             { "white_cane_user", "Prefabs/WhiteCaneUserContainer" },
+            // Older adult with a walker frame (Community-informed Model/Walker User, from the
+            // social_sim_unity backup). Wheelchair-style container: own controller, directVelocityDrive.
+            { "older_adult", "Prefabs/WalkerUserContainer" },
         };
 
 
@@ -162,6 +165,11 @@ namespace SEAN.AutoTrial
                 yield break;
             }
 
+            string rocketboxError = null;
+            try { RocketboxMotionLibrary.Validate(config, zone); }
+            catch (Exception e) { rocketboxError = e.Message; }
+            if (rocketboxError != null) { Fail(rocketboxError); yield break; }
+
             if (!Enum.TryParse(config.personality, true, out Scenario.Agents.PedestrianModulator.PersonalityType personalityType))
             {
                 Fail("Unknown --personality '" + config.personality + "'. Valid values: Scared, Curious, Surprised, Indifferent, Assertive.");
@@ -192,6 +200,12 @@ namespace SEAN.AutoTrial
             }
             Transform pedestrianTransform = SpawnPedestrian(config, zone, appearancePrefab, personalityType,
                 out IVI.INavigable pedestrianNavAgent, out Vector3 pedestrianReleaseDest);
+            ScalePedestrianAvatar(pedestrianTransform);
+            if (config.hidePrimary && pedestrianTransform != null)
+            {
+                foreach (var r in pedestrianTransform.GetComponentsInChildren<Renderer>(true)) { r.enabled = false; }
+                Debug.Log("[AutoTrial] primary pedestrian hidden (trigger anchor only)");
+            }
 
             // Session 41 TASK 5: narrow-corridor walls. Built here, after the pedestrian exists,
             // so the corridor can be centred on the ENCOUNTER rather than on the robot -- the
@@ -199,10 +213,11 @@ namespace SEAN.AutoTrial
             // the head-on pass actually happens. See S41CorridorBuilder's class doc for why this
             // is runtime geometry in the existing Outdoor scene instead of the new scene file the
             // ticket named (navigation is map-bound to that scene via ROS, cross-repo).
+            S41CorridorBuilder builder = null;
             if (config.hasCorridor)
             {
                 var corridorHost = new GameObject("S41CorridorHost");
-                var builder = corridorHost.AddComponent<S41CorridorBuilder>();
+                builder = corridorHost.AddComponent<S41CorridorBuilder>();
                 builder.widthMeters = config.corridorWidthMeters;
                 builder.lengthMeters = config.corridorLengthMeters;
                 builder.pedestrian = pedestrianTransform;
@@ -241,6 +256,28 @@ namespace SEAN.AutoTrial
                     extraPedestrianReleaseDests.Add(dest3);
                 }
             }
+            // Composite scenes: the scripted line (start, speed) of every extra pedestrian, in the
+            // same order as the lists above; pedestrian2/3 first.
+            List<Vector3> extraLineStarts = new List<Vector3>();
+            List<float> extraLineSpeeds = new List<float>();
+            if (config.hasPedestrian2 && extraPedestrianTransforms.Count > 0) { extraLineStarts.Add(config.pedestrian2SpawnPose.Position); extraLineSpeeds.Add(config.scriptedPedSpeed); }
+            if (config.hasPedestrian3 && extraPedestrianTransforms.Count > extraLineStarts.Count) { extraLineStarts.Add(config.pedestrian3SpawnPose.Position); extraLineSpeeds.Add(config.scriptedPedSpeed); }
+            if (config.extraPedestrians != null)
+            {
+                foreach (var extra in config.extraPedestrians)
+                {
+                    Transform te = SpawnExtraPedestrian(config, extra.appearance, extra.personality,
+                        extra.spawnPose, true, extra.goalPose, out IVI.INavigable nave, out Vector3 deste, extra);
+                    if (te == null) { continue; }
+                    extraPedestrianTransforms.Add(te);
+                    extraPedestrianNavAgents.Add(nave);
+                    extraPedestrianReleaseDests.Add(deste);
+                    extraLineStarts.Add(extra.spawnPose.Position);
+                    extraLineSpeeds.Add(extra.speed > 0f ? extra.speed : config.scriptedPedSpeed);
+                    Debug.Log("[AutoTrial] composite: extra pedestrian '" + extra.label + "' (" + extra.appearance
+                        + (string.IsNullOrEmpty(extra.reactionScript) ? "" : ", reaction " + extra.reactionScript) + ")");
+                }
+            }
 
             // Session 10 (D3, belt-and-suspenders half): the disable pass above should mean no
             // stray spawner ever fired, but assert it rather than assume it -- census every
@@ -253,15 +290,20 @@ namespace SEAN.AutoTrial
             // every config (Session 34/37 both found the robot's own clearance alone -- with zero
             // pedestrian contribution -- is not reliably above the 0.36m physical floor). See
             // S38RobotLateralEvasionBackstop's own class doc for the full mechanism/rationale.
-            var robotBackstop = sean.robot.gameObject.GetComponent<S38RobotLateralEvasionBackstop>();
-            if (robotBackstop == null)
+            // Scripted-robot mode: the robot's path is the controlled variable, so it never evades.
+            bool scriptedRobot = config.scriptedRobotSpeed > 0f;
+            if (!scriptedRobot)
             {
-                robotBackstop = sean.robot.gameObject.AddComponent<S38RobotLateralEvasionBackstop>();
-            }
-            robotBackstop.RegisterPedestrian(pedestrianTransform);
-            foreach (Transform extra in extraPedestrianTransforms)
-            {
-                robotBackstop.RegisterPedestrian(extra);
+                var robotBackstop = sean.robot.gameObject.GetComponent<S38RobotLateralEvasionBackstop>();
+                if (robotBackstop == null)
+                {
+                    robotBackstop = sean.robot.gameObject.AddComponent<S38RobotLateralEvasionBackstop>();
+                }
+                robotBackstop.RegisterPedestrian(pedestrianTransform);
+                foreach (Transform extra in extraPedestrianTransforms)
+                {
+                    robotBackstop.RegisterPedestrian(extra);
+                }
             }
 
             // Loop 1 Bug 4 (ATTEMPTED, NOT WIRED): S41PredictiveLateralAvoidance.cs (kept in the
@@ -299,7 +341,62 @@ namespace SEAN.AutoTrial
                 yield break;
             }
 
-            if (config.hasGoalPose)
+            if (scriptedRobot)
+            {
+                if (!config.hasGoalPose)
+                {
+                    Fail("Scripted-robot mode needs a goal pose to define the robot's line.");
+                    yield break;
+                }
+                // No ROS readiness gates or goal publish: wait for the task to place the robot,
+                // let VelocityController's own settle window pass, then fix the line and drive.
+                // A planner left running would otherwise act on the task's default goal and send
+                // cmd_vel that competes with the scripted command.
+                activeTask.PublishGoal = false;
+                // Nothing here has to keep pace with a wall-clock ROS stack, so step time by exactly
+                // one capture frame per rendered frame: heavy scenes then render slower in real time
+                // but simulate (and are captured) identically, instead of losing simulated motion.
+                Time.captureFramerate = Mathf.Max(config.fps, 1);
+                waitStart = Time.time;
+                while (!activeTask.isRunning && Time.time - waitStart < TaskRunningWaitTimeoutSec)
+                {
+                    yield return null;
+                }
+                yield return new WaitForSeconds(2f);
+                var driver = robot.gameObject.AddComponent<ScriptedRobotDriver>();
+                if (config.robotAvoidOnsetMax > 0f)
+                {
+                    driver.onsetRangeMeters = new Vector2(config.robotAvoidOnsetMin, config.robotAvoidOnsetMax);
+                }
+                driver.Init(robot, config.scriptedRobotSpeed, config.goalPose.Position,
+                    pedestrianTransform, config.scriptedRobotSeed);
+                driver.nominalPedestrian = config.robotNominalPedestrian;
+                if (config.scriptedPedSpeed > 0f) { driver.nominalPedSpeedMps = config.scriptedPedSpeed; }
+                driver.Activate();
+                if (config.environment == SidewalkEnvironment.Name)
+                {
+                    SidewalkEnvironment.Build(robot.position, driver.LineDirection, pedestrianTransform.position);
+                }
+                else if (CommercialEnvironment.IsCommercial(config.environment))
+                {
+                    CommercialEnvironment.Weather = config.weather; CommercialEnvironment.Surface = config.surface;
+                    CommercialEnvironment.Build(config.environment, robot.position, driver.LineDirection, pedestrianTransform.position, config.sceneElements);
+                }
+                else if (HospitalEnvironment.IsHospital(config.environment))
+                {
+                    HospitalEnvironment.Build(robot.position, driver.LineDirection, config.sceneElements);
+                }
+                else if (CityEnvironment.IsCity(config.environment))
+                {
+                    CityEnvironment.Build(driver.LineOrigin, driver.LineDirection, config.sceneElements);
+                }
+                driver.stopAtClock = config.scriptedRobotStopAtClock;
+                if (builder != null)
+                {
+                    builder.bearingOverride = driver.LineDirection;
+                }
+            }
+            else if (config.hasGoalPose)
             {
                 // Wait for the task's own first automatic task-cycle (Tasks.Base.Update()'s
                 // ~3s debounceStartup window) to finish claiming robotGoal before we override it
@@ -360,6 +457,7 @@ namespace SEAN.AutoTrial
 
             Camera povCam = BuildPovCamera(robot, config, out float resolvedCamHeightWorldY, out bool camHeightRaycastHit,
                 out float resolvedCamVfovDeg);
+            if (config.environment == CommercialEnvironment.BusStreetName || HospitalEnvironment.IsHospital(config.environment) || CityEnvironment.IsCity(config.environment)) { PovLook.Apply(povCam); }
 
             var controllerGO = new GameObject("AutoTrialController");
             var controller = controllerGO.AddComponent<TrialController>();
@@ -367,6 +465,8 @@ namespace SEAN.AutoTrial
                 pedestrianNavAgent, pedestrianReleaseDest, bootstrapStartTime, config.triggerDistanceMeters,
                 resolvedCamHeightWorldY, camHeightRaycastHit, resolvedCamVfovDeg,
                 extraPedestrianTransforms, extraPedestrianNavAgents, extraPedestrianReleaseDests);
+            controller.extraLineStarts = extraLineStarts;
+            controller.extraLineSpeeds = extraLineSpeeds;
         }
 
         /// <summary>
@@ -647,6 +747,30 @@ namespace SEAN.AutoTrial
         }
 
         /// <summary>
+        /// Unit test (pedestrian types): uniform scale of the primary pedestrian's avatar, from
+        /// AUTOTRIAL_PED_SCALE (unset = unchanged). The Rocketbox children are ~1.43 m and read as
+        /// adults from the robot camera; scaled down they stand as tall as a 6-8 year old. Only the
+        /// look changes: the scripted trajectory and speed do not depend on the avatar's size.
+        /// </summary>
+        private static void ScalePedestrianAvatar(Transform pedestrian)
+        {
+            string raw = System.Environment.GetEnvironmentVariable("AUTOTRIAL_PED_SCALE");
+            float scale;
+            if (pedestrian == null || string.IsNullOrEmpty(raw)
+                || !float.TryParse(raw, System.Globalization.NumberStyles.Float,
+                                   System.Globalization.CultureInfo.InvariantCulture, out scale)
+                || scale <= 0f || Mathf.Approximately(scale, 1f))
+            {
+                return;
+            }
+            Animator animator = IVI.AvatarAnimatorUtility.GetLocomotionAnimator(pedestrian.gameObject);
+            Transform target = animator != null ? animator.transform : pedestrian;
+            target.localScale *= scale;
+            Debug.Log("[AutoTrial] pedestrian avatar '" + target.name + "' scaled x" + scale.ToString("F2")
+                + " (AUTOTRIAL_PED_SCALE)");
+        }
+
+        /// <summary>
         /// Session 35 BLOCK 4 (FIX 8/9): spawns a SECOND/THIRD pedestrian (dyad, ped-count-3) by
         /// reusing the exact same ResolveAppearance()/SpawnPedestrian() path the primary
         /// pedestrian goes through -- not a parallel/duplicated spawn mechanism. Builds a
@@ -662,7 +786,7 @@ namespace SEAN.AutoTrial
         /// </summary>
         private Transform SpawnExtraPedestrian(AutoTrialConfig primaryConfig, string appearance, string personality,
             PoseXYZYaw spawnPose, bool hasGoalPose, PoseXYZYaw goalPose,
-            out IVI.INavigable extraNavAgentOut, out Vector3 extraReleaseDestOut)
+            out IVI.INavigable extraNavAgentOut, out Vector3 extraReleaseDestOut, ExtraPedestrian extra = null)
         {
             extraNavAgentOut = null;
             extraReleaseDestOut = Vector3.zero;
@@ -685,9 +809,30 @@ namespace SEAN.AutoTrial
                 hasPedGoalPose = hasGoalPose,
                 pedGoalPose = goalPose,
                 outDir = primaryConfig.outDir,
-                pedSpeedMultiplier = 1.0f,
+                // Scripted-robot mode holds the extra walker on its line at the primary's speed, so
+                // its gait gets the primary's multiplier too (a companion walking in step).
+                pedSpeedMultiplier = primaryConfig.scriptedRobotSpeed > 0f ? primaryConfig.pedSpeedMultiplier : 1.0f,
             };
-            ValidateSpawnOnNavMesh(spawnPose.Position);
+            if (extra != null)
+            {
+                subConfig.phoneMode = extra.phoneMode ?? "";
+                subConfig.stroller = extra.stroller;
+                subConfig.assist = extra.assist ?? "";
+                subConfig.assistRider = extra.assistRider ?? "";
+                subConfig.reactionScript = extra.reactionScript ?? "";
+                subConfig.reactionOnsetMeters = extra.reactionOnsetMeters;
+                subConfig.scriptedRobotSpeed = primaryConfig.scriptedRobotSpeed;
+                subConfig.walkKeys = extra.keys ?? "";
+                subConfig.walkAppearAt = extra.appearAt;
+                subConfig.walkVanishAt = extra.vanishAt;
+                subConfig.walkFaceYaw = extra.faceYaw;
+                subConfig.walkLookAtRobot = extra.lookAtRobot;
+            }
+            // Timetable-driven walkers (ScriptedWalker) do not navigate: a spawn point off the Outdoor NavMesh (city scenes
+            // move the world under the robot line) is only reported, not fatal.
+            if (string.IsNullOrEmpty(extra.keys)) { ValidateSpawnOnNavMesh(spawnPose.Position); }
+            else if (!UnityEngine.AI.NavMesh.SamplePosition(spawnPose.Position, out UnityEngine.AI.NavMeshHit _, SpawnNavMeshToleranceMeters, UnityEngine.AI.NavMesh.AllAreas))
+            { Debug.LogWarning("[AutoTrial] keyed walker '" + extra.label + "' spawns off the NavMesh at " + spawnPose.Position.ToString("F2")); }
             // SpawnPedestrian() already calls InitDest(spawnPos) internally in both the Zone A and
             // Zone B branches (Session 13's freeze-at-spawn convention) -- no extra call needed
             // here, the extra pedestrian freezes at spawn exactly like the primary one.
@@ -772,6 +917,20 @@ namespace SEAN.AutoTrial
                 // speed -- general fix, every Zone B appearance (see S32AnimatorSpeedScaler's own
                 // class doc for why this wasn't already happening).
                 navAgent.transform.gameObject.AddComponent<S32AnimatorSpeedScaler>();
+                // Same Session 39 gap as Zone A, for Zone B containers that use direct velocity
+                // drive with the ordinary social-force locomotion controller (the children):
+                // nothing else sets Forward/Strafe/Idling, so they slid along in idle. Containers
+                // with their own controllers (wheelchair, walker, cyclist) lack those parameters
+                // and are left alone.
+                var zoneBBase = navAgent.transform.GetComponent<Scenario.Agents.Base>();
+                var zoneBAnimator = IVI.AvatarAnimatorUtility.GetLocomotionAnimator(navAgent.transform.gameObject);
+                if (zoneBBase != null && zoneBBase.DirectVelocityDrive && zoneBAnimator != null
+                    && zoneBAnimator.parameters.Any(p => p.name == "Forward")
+                    && zoneBAnimator.parameters.Any(p => p.name == "Idling"))
+                {
+                    navAgent.transform.gameObject.AddComponent<S39DirectVelocityDriveAnimatorSync>();
+                    Debug.Log("[AutoTrial] Zone B '" + config.appearance + "': direct-drive locomotion sync attached.");
+                }
                 // Session 60: hand-calibrated retargeting compensation, Zone B only.
                 //
                 // AnimationClip.averageSpeed is a property of the clip on its SOURCE rig, not of the
@@ -940,6 +1099,11 @@ namespace SEAN.AutoTrial
                     mixamoApplier.clipControllerName = config.mixamoClip;
                     mixamoApplier.attachCarriedBox = config.carriedBox;
                 }
+                if (!string.IsNullOrEmpty(config.rocketboxMotion))
+                {
+                    var rocketboxApplier = navAgent.gameObject.AddComponent<RocketboxMotionApplier>();
+                    rocketboxApplier.motionId = config.rocketboxMotion;
+                }
                 // Loop 1 Bug 2 (ATTEMPTED, REVERTED): indifferent's heading-vs-bearing residual
                 // (~9-15 deg mean, up from Session 35's original ~6.4 deg claim) traces to this
                 // guardian's own shared 4.0m/3.0s dynamic backoff -- once dist_to_pedestrian drops
@@ -1081,6 +1245,13 @@ namespace SEAN.AutoTrial
                         // Session 32 FIX B: true straight-line hold, activated at SLATE release
                         // by TrialController (see S32AssertiveStraightLineGuardian's own class doc).
                         var assertiveGuardian = navAgent.gameObject.AddComponent<S32AssertiveStraightLineGuardian>();
+                        // Scripted-robot reaction stimuli hold every personality to the same approach
+                        // speed; the guardian's own brisk 1.3 m/s would otherwise make assertive the
+                        // only one arriving early.
+                        if (config.scriptedRobotSpeed > 0f && config.scriptedPedSpeed > 0f)
+                        {
+                            assertiveGuardian.speedMps = config.scriptedPedSpeed;
+                        }
 
                         // Session 41 TASK 1: reaction-latency instrumentation, env-var gated
                         // (AUTOTRIAL_S41_LATENCY_PROBE) and inert otherwise. Radius mirrors the
@@ -1111,6 +1282,54 @@ namespace SEAN.AutoTrial
                         && !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("AUTOTRIAL_S32_PROBE_PATH")))
                     {
                         navAgent.gameObject.AddComponent<S32SurprisedRuntimeProbe>();
+                    }
+                    if (config.reactionClips)
+                    {
+                        var reactionClips = navAgent.gameObject.AddComponent<ReactionClipOverride>();
+                        reactionClips.personality = personalityType;
+                        reactionClips.scaredFlinch = config.scaredFlinch;
+                        reactionClips.scaredTriggerMeters = config.hasScaredRadiusOverride
+                            ? config.scaredRadiusOverride : modulator.scaredRadius;
+                        reactionClips.reactionMeters = config.reactionDistanceMeters;
+                    }
+                    if (config.gentleYield)
+                    {
+                        var gentle = navAgent.gameObject.AddComponent<GentleYield>();
+                        if (config.reactionDistanceMeters > 0f) { gentle.passStartMeters = config.reactionDistanceMeters; }
+                    }
+                    if (config.stroller)
+                    {
+                        navAgent.gameObject.AddComponent<StrollerBehaviour>();
+                    }
+                    if (!string.IsNullOrEmpty(config.assist))
+                    {
+                        var assist = navAgent.gameObject.AddComponent<AssistiveBehaviour>();
+                        assist.mode = config.assist;
+                        assist.rider = config.assistRider ?? "";
+                    }
+                    PhoneBehaviour phone = null;
+                    if (config.phoneMode == "texting" || config.phoneMode == "photo")
+                    {
+                        phone = navAgent.gameObject.AddComponent<PhoneBehaviour>();
+                        phone.photo = config.phoneMode == "photo";
+                        if (config.reactionDistanceMeters > 0f) { phone.reactionMeters = config.reactionDistanceMeters; }
+                    }
+                    if (!string.IsNullOrEmpty(config.reactionScript))
+                    {
+                        var director = navAgent.gameObject.AddComponent<ReactionDirector>();
+                        director.script = config.reactionScript;
+                        director.onsetMeters = config.reactionOnsetMeters;
+                        if (phone != null && config.reactionScript == "photo") { director.phone = phone; phone.externalRaise = 0f; }
+                    }
+                    if (!string.IsNullOrEmpty(config.walkKeys))
+                    {
+                        var walker = navAgent.gameObject.AddComponent<ScriptedWalker>();
+                        walker.SetKeys(config.walkKeys);
+                        walker.appearAt = config.walkAppearAt;
+                        walker.vanishAt = config.walkVanishAt;
+                        walker.faceYaw = config.walkFaceYaw > 360f ? float.NaN : config.walkFaceYaw;
+                        walker.lookAtRobot = config.walkLookAtRobot;
+                        walker.label = config.appearance;
                     }
                 }
                 else

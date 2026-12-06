@@ -66,11 +66,26 @@ namespace IVI
                  "Enable this if the cane ends up pointing the wrong way.")]
         public bool flipGripEnd = false;
 
+        [Header("Cane sweep while walking (cane-style orientation only)")]
+        [Tooltip("Re-aim the cane every frame instead of letting it swing rigidly with the hand: grip on " +
+                 "the hand, tip on the ground, sweeping side to side in step with the walk (two-point touch).")]
+        public bool sweepWhileWalking = true;
+
+        [Tooltip("Sweep half-angle in degrees to each side of the walking direction.")]
+        [Range(0f, 45f)]
+        public float sweepAmplitude = 22f;
+
+        [Tooltip("Distance walked (m) for one full left-right-left sweep, i.e. one stride.")]
+        public float sweepStrideLength = 1.3f;
+
         [Header("Debug (read-only)")]
         public bool debugAttached;
         public string debugAnchorTarget;
 
         Animator animator;
+        Transform caneAnchor, caneMesh;
+        Vector3 caneGripLocal, caneTipLocal, lastRootPosition;
+        float sweepDistance, sweepWeight;
 
         void Start()
         {
@@ -154,11 +169,30 @@ namespace IVI
         // baking this offset once keeps it aligned as the body animates.
         void AlignPropToBody(Transform anchor)
         {
-            Renderer r = prop.GetComponentInChildren<Renderer>();
-            if (r == null)
-                return;
-
-            Bounds b = r.bounds;
+            // Use the mesh's own bounds moved into world space: Renderer.bounds is stale right after
+            // reparenting (it is only refreshed at render time), which put the glasses beside the head.
+            // Union over every part (glasses are frame + separate lenses), not just the first mesh.
+            Bounds b = default;
+            bool any = false;
+            foreach (MeshFilter mf in prop.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null)
+                    continue;
+                Bounds lb = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = mf.transform.TransformPoint(lb.center + Vector3.Scale(lb.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (any) b.Encapsulate(p); else { b = new Bounds(p, Vector3.zero); any = true; }
+                }
+            }
+            if (!any)
+            {
+                Renderer r = prop.GetComponentInChildren<Renderer>();
+                if (r == null)
+                    return;
+                b = r.bounds;
+            }
 
             Vector3 source;
             Vector3 target;
@@ -243,15 +277,66 @@ namespace IVI
 
             // Snap the grip end onto the bone after rotating.
             prop.position += anchor.position - meshTransform.TransformPoint(gripLocal);
+
+            caneAnchor = anchor; caneMesh = meshTransform;
+            caneGripLocal = gripLocal; caneTipLocal = tipLocal;
+            lastRootPosition = transform.position;
+        }
+
+        void LateUpdate()
+        {
+            UpdateCaneSweep(Time.deltaTime);
+        }
+
+        // Runs after the Animator has posed the hand. Aims the cane from the grip to a tip point on
+        // the ground ahead, swept left/right by distance walked; eases to centre when standing still.
+        void UpdateCaneSweep(float dt)
+        {
+            if (!debugAttached || !orientLongAxisForwardDown || !sweepWhileWalking || caneAnchor == null || caneMesh == null)
+                return;
+
+            Vector3 delta = transform.position - lastRootPosition;
+            lastRootPosition = transform.position;
+            delta.y = 0f;
+            float speed = dt > 1e-5f ? delta.magnitude / dt : 0f;
+            sweepDistance += delta.magnitude;
+            sweepWeight = Mathf.MoveTowards(sweepWeight, speed > 0.15f ? 1f : 0f, dt * 2f);
+
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            forward = forward.sqrMagnitude < 1e-4f ? Vector3.forward : forward.normalized;
+            float yaw = sweepAmplitude * sweepWeight * Mathf.Sin(2f * Mathf.PI * sweepDistance / Mathf.Max(0.1f, sweepStrideLength));
+            Vector3 heading = Quaternion.AngleAxis(yaw, Vector3.up) * forward;
+
+            Vector3 grip = caneMesh.TransformPoint(caneGripLocal);
+            Vector3 currentDir = caneMesh.TransformPoint(caneTipLocal) - grip;
+            float length = currentDir.magnitude;
+            if (length < 1e-4f)
+                return;
+
+            // Pitch so the tip just reaches the ground under the character's root.
+            float height = Mathf.Max(0.05f, caneAnchor.position.y - transform.position.y);
+            float pitch = Mathf.Asin(Mathf.Clamp(height / length, Mathf.Sin(15f * Mathf.Deg2Rad), 1f));
+            Vector3 desiredDir = heading * Mathf.Cos(pitch) + Vector3.down * Mathf.Sin(pitch);
+
+            prop.rotation = Quaternion.FromToRotation(currentDir / length, desiredDir) * prop.rotation;
+            prop.position += caneAnchor.position - caneMesh.TransformPoint(caneGripLocal);
         }
 
         Vector3? ResolveEyeTarget()
         {
-            if (animator == null)
-                return null;
+            Transform leftEye = animator != null ? animator.GetBoneTransform(HumanBodyBones.LeftEye) : null;
+            Transform rightEye = animator != null ? animator.GetBoneTransform(HumanBodyBones.RightEye) : null;
 
-            Transform leftEye = animator.GetBoneTransform(HumanBodyBones.LeftEye);
-            Transform rightEye = animator.GetBoneTransform(HumanBodyBones.RightEye);
+            // Shared Rocketbox avatars don't map the eyes; the bones still exist in the hierarchy.
+            if (leftEye == null || rightEye == null)
+            {
+                foreach (Transform t in transform.GetComponentsInChildren<Transform>(true))
+                {
+                    if (leftEye == null && t.name == "Bip01 LEye") leftEye = t;
+                    else if (rightEye == null && t.name == "Bip01 REye") rightEye = t;
+                }
+            }
 
             if (leftEye != null && rightEye != null)
                 return (leftEye.position + rightEye.position) * 0.5f;

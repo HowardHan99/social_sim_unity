@@ -68,7 +68,22 @@ import overlay
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent  # .../social_sim_unity
 DOCKER_CONTAINER = "ros"
-DEFAULT_OUT_ROOT = Path.home() / "Desktop" / "research" / "social_navigation" / "trial_outputs"
+DEFAULT_OUT_ROOT = Path(os.environ.get("SEAN_TRIAL_OUT_ROOT") or
+                        Path.home() / "Desktop" / "research" / "social_navigation" / "trial_outputs")
+
+# WSL host (Windows Unity + native Noetic in WSL, `docker` shimmed by tools/wsl/docker): Unity is a
+# Windows process, so every path handed to it must be a Windows path. Linux hosts are unaffected.
+IS_WSL = "microsoft" in Path("/proc/version").read_text(errors="replace").lower() if Path("/proc/version").exists() else False
+# On the WSL workstation Windows' 127.0.0.1:10000 is a `netsh portproxy` rule and :10001 belongs to
+# another program (Baidu Netdisk), so Unity would connect to the wrong listener; 10021 is free.
+ROS_TCP_PORT = int(os.environ.get("SEAN_ROS_TCP_PORT") or (10021 if IS_WSL else 10000))
+
+
+def unity_path(p):
+    """A path as the Unity process must see it (Windows form on WSL, unchanged elsewhere)."""
+    if not IS_WSL:
+        return str(p)
+    return subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip()
 OUTPUT_ROOT_SENTINEL_NAME = ".output_root_ok"
 OUTPUT_ROOT_MIN_FREE_GB = 5.0
 # Ops patch (2026-07-20), post-Session-19 disk-full incident: root-caused to
@@ -87,7 +102,7 @@ ROS_LOG_ARCHIVE_DIRNAME = "_ros_log_archive"
 # therefore 7 special characters, not 8.
 ZONE_B_APPEARANCES = [
     "cyclist", "dog_walker", "female_child", "male_child",
-    "phone_user", "scooter_user", "wheelchair_user", "white_cane_user",
+    "phone_user", "scooter_user", "wheelchair_user", "white_cane_user", "older_adult",
 ]
 PERSONALITIES = ["scared", "curious", "surprised", "indifferent", "assertive"]
 
@@ -584,6 +599,13 @@ def contain_ros_logs(out_root=None, max_mb=ROS_LOG_MAX_MB):
         ts = time.strftime("%Y%m%d_%H%M%S")
 
         for container_path in paths:
+            if IS_WSL:
+                # WSL's trial_info writes ~3.5 GB per trial; archiving filled the 500 GB output
+                # disk in one evening (2026-11-03). Nothing in this toolset reads these, so drop them.
+                subprocess.run(["docker", "exec", DOCKER_CONTAINER, "bash", "-lc",
+                                "truncate -s 0 '{}'".format(container_path)], capture_output=True, timeout=15)
+                eprint("[run_trial] contain_ros_logs: WSL host -- truncated {} without archiving.".format(container_path))
+                continue
             basename = container_path.rsplit("/", 1)[-1]
             local_path = archive_dir / "{}_{}".format(ts, basename)
             cp = subprocess.run(["docker", "cp", "{}:{}".format(DOCKER_CONTAINER, container_path), str(local_path)],
@@ -611,6 +633,8 @@ def mirror_notes(out_root=None):
     onto the internal disk's ~/trial_notes_mirror/, so it survives the T7 drive being unplugged or
     the git-less trial_outputs tree being otherwise unreachable. Never raises -- a mirroring
     failure must not fail a trial that otherwise succeeded."""
+    if IS_WSL:
+        return  # outputs already live on the workstation's own disk; the script is CRLF here anyway
     out_root = Path(out_root) if out_root is not None else DEFAULT_OUT_ROOT
     script = PROJECT_DIR / "tools" / "mirror_notes.sh"
     try:
@@ -628,6 +652,14 @@ def eprint(*a, **kw):
 
 
 def find_unity_binary():
+    if IS_WSL:
+        # The project's own editor version, not the newest installed (this host also has Unity 6).
+        version = re.search(r"m_EditorVersion:\s*(\S+)",
+                            (PROJECT_DIR / "ProjectSettings" / "ProjectVersion.txt").read_text()).group(1)
+        exe = Path("/mnt/c/Program Files/Unity/Hub/Editor") / version / "Editor" / "Unity.exe"
+        if not exe.exists():
+            raise RuntimeError("No Unity {} editor at {}".format(version, exe))
+        return str(exe)
     candidates = sorted(glob.glob(str(Path.home() / "Unity/Hub/Editor/*/Editor/Unity")))
     if not candidates:
         raise RuntimeError("No Unity editor binary found under ~/Unity/Hub/Editor/*/Editor/Unity")
@@ -651,6 +683,18 @@ def validate_appearance_friendly(appearance):
 def check_editor_lock():
     lockfile = PROJECT_DIR / "Temp" / "UnityLockfile"
     if not lockfile.exists():
+        return
+    if IS_WSL:
+        # lsof can't see Windows processes; ask Windows which Unity.exe has this project open.
+        project = unity_path(PROJECT_DIR).lower().rstrip("\\")
+        out = subprocess.run(["powershell.exe", "-NoProfile", "-Command",
+                              "Get-CimInstance Win32_Process -Filter \"Name='Unity.exe'\" | ForEach-Object { $_.CommandLine }"],
+                             capture_output=True, text=True).stdout.lower()
+        if any(project in line.replace("/", "\\") for line in out.splitlines()):
+            raise SystemExit(
+                "Refusing to start: the Unity Editor already has this project open. Close it first.")
+        eprint("[run_trial] stale Temp/UnityLockfile found (no live Unity.exe holds this project) -- removing it.")
+        lockfile.unlink()
         return
     try:
         out = subprocess.run(["lsof", "--", str(lockfile)], capture_output=True, text=True)
@@ -777,6 +821,11 @@ def ensure_teb_plugin_installed():
     recreated from the stale image -- this preflight is what makes that survivable automatically
     rather than costing another multi-hour diagnosis.
     """
+    if IS_WSL:
+        # WSL's sim_ws runs base_local_planner/TrajectoryPlannerROS (params/kuri/move_base_params.yaml),
+        # and there is no passwordless root to apt-get with.
+        eprint("[run_trial] preflight: WSL host -- skipping teb_local_planner install (sim_ws uses TrajectoryPlannerROS).")
+        return
     result = docker_exec("rospack find teb_local_planner", timeout=10)
     if result.returncode == 0:
         return
@@ -982,7 +1031,7 @@ def ros_fresh_bringup(scene="outdoor", prefix="autotrial"):
     time.sleep(3)
     subprocess.run(["docker", "exec", "-d", DOCKER_CONTAINER, "bash", "-lc",
                      "source /opt/ros/noetic/setup.bash; source ~/sim_ws/devel/setup.bash 2>/dev/null; "
-                     "roslaunch social_sim_ros sean_navstack.launch scene:={} prefix:={}".format(scene, prefix)])
+                     "roslaunch social_sim_ros sean_navstack.launch scene:={} prefix:={} port:={}".format(scene, prefix, ROS_TCP_PORT)])
 
     # Session 30R: widened from 30 attempts * 2s (60s) after live evidence of a truly cold
     # container's move_base crash-looping for ~14 minutes (312 respawns) before stabilizing --
@@ -1084,7 +1133,7 @@ def build_config(args, out_dir):
         "patrolWaypoints": [{"x": p[0], "y": p[1], "z": p[2]} for p in (args.patrol or [])],
         "fps": args.fps,
         "durationSec": args.duration,
-        "outDir": str(out_dir),
+        "outDir": unity_path(out_dir),
         "hasGoalPose": args.goal is not None,
         "goalPose": pose(*args.goal) if args.goal is not None else pose(0, 0, 0, 0),
         "hasPedGoalPose": args.ped_goal is not None,
@@ -1112,7 +1161,7 @@ def build_config(args, out_dir):
         "corridorWidthMeters": args.corridor_width if args.corridor_width is not None else 2.0,
         "corridorLengthMeters": args.corridor_length,
         "hasPedestrian2": args.pedestrian2_spawn is not None,
-        "pedestrian2Appearance": "business_male_01",
+        "pedestrian2Appearance": args.companion or "business_male_01",
         "pedestrian2Personality": "Indifferent",
         "pedestrian2SpawnPose": pose(*args.pedestrian2_spawn) if args.pedestrian2_spawn is not None else pose(0, 0, 0, 0),
         "hasPedestrian2GoalPose": args.pedestrian2_goal is not None,
@@ -1135,6 +1184,30 @@ def build_config(args, out_dir):
             "camHfovDeg": args.cam_hfov,
         },
         "jpgQuality": args.jpg_quality,
+        "scriptedRobotSpeed": args.scripted_robot or 0.0,
+        "captureStartDistanceMeters": args.capture_distance or 0.0,
+        "scriptedPedSpeed": args.scripted_ped_speed or 0.0,
+        "scriptedRobotSeed": args.seed or 0,
+        "scriptedPedFree": bool(args.ped_free),
+        "reactionClips": bool(args.reaction_clips),
+        "scaredFlinch": not args.no_scared_flinch,
+        "gentleYield": bool(args.gentle_yield),
+        "reactionScript": args.reaction_script,
+        "reactionOnsetMeters": args.reaction_onset,
+        "scriptedPedReleaseMeters": args.ped_free_release,
+        "environment": args.environment,
+        "robotNominalPedestrian": bool(args.robot_nominal_avoidance),
+        "reactionDistanceMeters": args.reaction_distance,
+        "phoneMode": args.phone,
+        "stroller": bool(args.stroller),
+        "robotAvoidOnsetMin": args.robot_avoid_onset[0] if args.robot_avoid_onset else 0.0,
+        "robotAvoidOnsetMax": args.robot_avoid_onset[1] if args.robot_avoid_onset else 0.0,
+        "extraPedestrians": getattr(args, "extra_peds_resolved", []),
+        "sceneElements": ";".join(args.element),
+        "weather": args.weather,
+        "surface": args.surface,
+        "scriptedRobotStopAtClock": args.robot_stop_clock,
+        "hidePrimary": bool(getattr(args, "hide_primary", False)),
     }
     return config
 
@@ -1186,7 +1259,9 @@ def tail_has_error(log_path):
 
 def build_unity_cmd(log_path, windowed=False, extra_args=None, quit_after=False):
     unity_bin = find_unity_binary()
-    cmd = [unity_bin, "-projectPath", str(PROJECT_DIR), "-logFile", str(log_path)]
+    cmd = [unity_bin, "-projectPath", unity_path(PROJECT_DIR), "-logFile", unity_path(log_path)]
+    if ROS_TCP_PORT != 10000:
+        cmd.extend(["-ros-tcp-port", str(ROS_TCP_PORT)])
     if not windowed:
         cmd.append("-batchmode")
     if quit_after:
@@ -1194,6 +1269,17 @@ def build_unity_cmd(log_path, windowed=False, extra_args=None, quit_after=False)
     if extra_args:
         cmd.extend(extra_args)
     return cmd
+
+
+def kill_windows_batch_unity():
+    """Killing the WSL-side interop process leaves Unity.exe running on Windows, holding the project
+    lock for the next launch. Kill this project's -batchmode Unity.exe tree (never an interactive editor)."""
+    project = unity_path(PROJECT_DIR)
+    script = ("Get-CimInstance Win32_Process -Filter \"Name='Unity.exe'\" | Where-Object {{ $_.CommandLine -like '*{}*' "
+              "-and $_.CommandLine -like '*-batchmode*' }} | ForEach-Object {{ taskkill /F /T /PID $_.ProcessId }}").format(project)
+    out = subprocess.run(["powershell.exe", "-NoProfile", "-Command", script], capture_output=True, text=True)
+    eprint("[run_trial] killed Windows batchmode Unity: {}".format(out.stdout.strip().splitlines()[-1:] or "none found"))
+    time.sleep(3)
 
 
 def guarded_unity_run(cmd, timeout, extra_env=None, expected_dirty=None):
@@ -1210,6 +1296,9 @@ def guarded_unity_run(cmd, timeout, extra_env=None, expected_dirty=None):
     env = dict(os.environ)
     if extra_env:
         env.update(extra_env)
+        if IS_WSL:
+            # WSL only passes variables named in WSLENV on to Windows processes.
+            env["WSLENV"] = ":".join([v for v in [env.get("WSLENV")] if v] + list(extra_env))
     eprint("[run_trial] launching Unity (guarded): {}".format(" ".join(cmd)))
     proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     timed_out = False
@@ -1219,6 +1308,8 @@ def guarded_unity_run(cmd, timeout, extra_env=None, expected_dirty=None):
         eprint("[run_trial] timeout ({}s) exceeded -- killing Unity.".format(timeout))
         proc.kill()
         proc.wait(timeout=10)
+        if IS_WSL:
+            kill_windows_batch_unity()
         timed_out = True
     finally:
         revert_newly_dirtied_tracked_files(dirty_before, snapshot_modified_tracked_files(), expected_dirty=expected_dirty)
@@ -1384,18 +1475,19 @@ def run_single_trial(args, out_dir, windowed=False, reused_ros=True):
     config_path.write_text(json.dumps(config, indent=2))
 
     log_path = out_dir / "unity.log"
-    hard_timeout = args.duration + 60
+    # SEAN_TRIAL_TIMEOUT_PAD: Unity's cold start alone takes 30-40 s on the WSL workstation.
+    hard_timeout = args.duration + float(os.environ.get("SEAN_TRIAL_TIMEOUT_PAD", "60"))
 
-    if reused_ros:
+    if reused_ros and not args.scripted_robot:
         prepare_reused_ros_for_new_trial()
 
     goal_listener = None
-    if config["hasGoalPose"]:
+    if config["hasGoalPose"] and not args.scripted_robot:
         goal_listener = start_goal_listener(timeout=hard_timeout)
 
     cmd = build_unity_cmd(log_path, windowed=windowed, extra_args=[
         "-executeMethod", "SEAN.AutoTrial.AutoTrialEditorRunner.EnterPlay",
-        "-trialConfig", str(config_path),
+        "-trialConfig", unity_path(config_path),
     ])
     returncode, timed_out = guarded_unity_run(cmd, timeout=hard_timeout)
 
@@ -1982,6 +2074,86 @@ def main():
                         "the robot/pedestrian encounter point along the robot's start->goal "
                         "bearing, to force a controlled narrow pass. The ticket's sweep is "
                         "3.0 / 2.0 / 1.5 / 1.2. Omit for no corridor (default).")
+    p.add_argument("--scripted-robot", type=float, default=None, metavar="MPS",
+                   help="Drive the robot along a fixed straight line (robot start -> goal) at this "
+                        "constant speed with no ROS planner (ScriptedRobotDriver), with one basic "
+                        "sidestep-and-slow avoidance that reads only geometry, never the pedestrian's "
+                        "type; --seed varies its parameters. ROS is not needed.")
+    p.add_argument("--capture-distance", type=float, default=None, metavar="METERS",
+                   help="Start capture (t=0) once the robot-pedestrian distance drops to this value; "
+                        "the pedestrian is still released at --ped-distance, so the clip opens with "
+                        "it already in gait. Default: capture at release.")
+    p.add_argument("--scripted-ped-speed", type=float, default=None, metavar="MPS",
+                   help="With --scripted-robot: move the pedestrian along its line at exactly this "
+                        "speed from release, so its trajectory is fixed too (default: its own locomotion).")
+    p.add_argument("--reaction-clips", action="store_true",
+                   help="Play the Kimodo reaction clips (Resources/kimodo_react_*) instead of the stock "
+                        "Mixamo gestures for assertive/surprised, and a startle before scared's flee.")
+    p.add_argument("--no-scared-flinch", action="store_true",
+                   help="With --reaction-clips: scared only moves out of the way (the 'yield' stimulus).")
+    p.add_argument("--weather", default="overcast", choices=["overcast", "sunny", "rain", "fog", "dusk", "snow"],
+                   help="busstreet: weather and light (2026-11-19).")
+    p.add_argument("--surface", default="smooth", choices=["smooth", "cracked", "cobble", "wet", "broken"],
+                   help="busstreet: pavement condition (2026-11-19).")
+    p.add_argument("--element", action="append", default=[], metavar="SPEC",
+                   help="Conflict scenes, commercial environments: a scene element as kind:key=value,... "
+                        "(busstop:x=16 | bus:stop=17,arrive=11,depart=-1 | kiosk:x=14,z=2.4 | "
+                        "barrier:x=14,z=-1.2,len=4,width=1.2 | cafe:x=14,len=5,depth=1.8 | door:x=17), "
+                        "x/z in the robot's frame (m along its line, m to its left). Repeatable.")
+    p.add_argument("--hide-primary", action="store_true",
+                   help="Hide the primary pedestrian (it only anchors the capture trigger; study scenes).")
+    p.add_argument("--robot-stop-clock", type=float, default=0.0, metavar="METERS",
+                   help="Scripted robot brakes to a stop once it is this far along its line (0 = never).")
+    p.add_argument("--environment", choices=["", "sidewalk", "mall", "shopstreet", "busstreet", "hospital", "herald"], default="",
+                   help="With --scripted-robot: 'sidewalk' lays the residential street (building fronts "
+                        "on the pedestrian's side, curb and road on the robot's) over the encounter.")
+    p.add_argument("--robot-nominal-avoidance", action="store_true",
+                   help="With --scripted-robot: avoid a stand-in walking the pedestrian's line at "
+                        "--scripted-ped-speed instead of the real pedestrian, so the robot's path does "
+                        "not depend on how the pedestrian reacts.")
+    p.add_argument("--phone", choices=["", "texting", "photo"], default="",
+                   help="Reaction unit test: a phone in the pedestrian's hand -- 'texting' looks at it "
+                        "and never reacts, 'photo' stops to photograph the robot (PhoneBehaviour).")
+    p.add_argument("--extra-ped", action="append", default=[], metavar="SPEC",
+                   help="Composite scene: one more pedestrian, as comma-separated key=value: appearance, "
+                        "lateral (m from the primary pedestrian's line, + = robot's left), along (m further back "
+                        "along its walking direction), speed, phone (texting|photo), stroller (1), reaction "
+                        "(ReactionDirector script), onset, personality, label; or a scripted walker: keys=s:x:z|s:x:z|... "
+                        "(timetable on the scene clock, robot frame; ScriptedWalker), appear, vanish, face (deg), "
+                        "look (1 = face the robot while standing). Repeatable.")
+    p.add_argument("--companion", metavar="APPEARANCE", default="",
+                   help="Type unit test: a second pedestrian of this appearance walking right beside "
+                        "the primary one, on its far side from the robot (e.g. a parent beside a child). "
+                        "Held on its own parallel line like the primary one in scripted-robot mode.")
+    p.add_argument("--companion-offset", type=float, default=0.45, metavar="METERS",
+                   help="With --companion: sideways spacing between the two walkers (default 0.45).")
+    p.add_argument("--stroller", action="store_true",
+                   help="Type unit test: the pedestrian pushes a baby stroller (StrollerBehaviour).")
+    p.add_argument("--reaction-distance", type=float, default=0.0, metavar="METERS",
+                   help="Reaction unit test: robot distance for the surprised trigger, the assertive "
+                        "stop and the gentle side-on turn (default: their own 4 / 5 / 5.5 m).")
+    p.add_argument("--robot-avoid-onset", type=float, nargs=2, default=None, metavar=("MIN", "MAX"),
+                   help="With --scripted-robot: avoidance onset range in metres ahead of the "
+                        "pedestrian (default 4.5 6.5); each trial draws one with its seed.")
+    p.add_argument("--ped-free-release", type=float, default=6.0, metavar="METERS",
+                   help="With --ped-free: robot distance at which the approach line hold lets go "
+                        "(default 6).")
+    p.add_argument("--reaction-script", default="", choices=["", "indifferent", "phone", "photo", "yield", "scared", "surprised", "curious", "blocking", "hurry"],
+                   help="Reaction unit test: play this reaction as one scripted timeline (ReactionDirector), "
+                        "started at --reaction-onset robot distance. Use with --personality indifferent.")
+    p.add_argument("--reaction-onset", type=float, default=8.0, metavar="METERS",
+                   help="With --reaction-script: robot distance at which every reaction starts (default 8).")
+    p.add_argument("--gentle-yield", action="store_true",
+                   help="Reaction unit test: notice the robot at 9 m, slow down and curve gradually "
+                        "aside (GentleYield; the 'gentle' stimulus).")
+    p.add_argument("--ped-free", action="store_true",
+                   help="With --scripted-robot: leave the pedestrian on its own locomotion instead of "
+                        "locking it to its line -- for reaction stimuli (scared/surprised/curious/"
+                        "assertive), whose sidestep/stop/approach is the behaviour being shown.")
+    p.add_argument("--pass-offset", type=float, default=0.0, metavar="METERS",
+                   help="Shift the pedestrian's spawn and goal sideways by this much (positive = the "
+                        "robot's left), so a non-reacting robot and pedestrian pass at a fixed lateral "
+                        "offset instead of colliding head-on.")
     p.add_argument("--corridor-length", type=float, default=12.0, metavar="METERS",
                    help="Session 41 TASK 5: corridor length along the travel bearing (default 12).")
     p.add_argument("--slate-margin", type=float, default=4.0,
@@ -2318,6 +2490,15 @@ def main():
                               "--no-ped-goal for dest==spawn instead.")
         args.ped_goal = list(geom_ped_goal)
 
+    if args.pass_offset:
+        # Same perpendicular convention as the extra pedestrians: + is the robot's left.
+        dest = tuple(args.ped_goal) if args.ped_goal is not None else tuple(args.spawn[:3])
+        off_spawn, off_dest = resolve_extra_pedestrian_geometry(
+            tuple(args.spawn), dest, ROBOT_START, bearing_goal, args.pass_offset)
+        args.spawn = list(off_spawn)
+        if args.ped_goal is not None:
+            args.ped_goal = list(off_dest)
+
     # Session 35 BLOCK 4 (FIX 8/9): extra pedestrians, offset from the PRIMARY pedestrian's own
     # final resolved spawn/goal (whatever --scenario produced, or an explicit --spawn/--ped-goal)
     # -- computed here, after args.spawn/args.ped_goal are both finalized above, not from
@@ -2326,7 +2507,7 @@ def main():
     args.pedestrian2_goal = None
     args.pedestrian3_spawn = None
     args.pedestrian3_goal = None
-    want_dyad = args.dyad or args.ped_count >= 2
+    want_dyad = args.dyad or args.ped_count >= 2 or bool(args.companion)
     want_third = args.ped_count >= 3
     if want_dyad or want_third:
         primary_spawn = tuple(args.spawn)
@@ -2334,6 +2515,9 @@ def main():
         # Session 45 (1.5): when there are three, they are one group and use the tighter grouping
         # offset. A plain dyad keeps the verified 2.0.
         p2_offset = PED_COUNT3_GROUP_OFFSET_M if want_third else DYAD_LATERAL_OFFSET_M
+        if args.companion:
+            # Beside the primary walker, away from the robot's line (the pass offset's side).
+            p2_offset = math.copysign(args.companion_offset, args.pass_offset or 1.0)
         p3_offset = PED_COUNT3_GROUP_OFFSET_M
         if want_dyad:
             p2_spawn, p2_dest = resolve_extra_pedestrian_geometry(
@@ -2345,6 +2529,59 @@ def main():
                 primary_spawn, primary_dest, ROBOT_START, bearing_goal, -p3_offset)
             args.pedestrian3_spawn = p3_spawn
             args.pedestrian3_goal = p3_dest
+
+    # Composite scenes: --extra-ped specs, placed relative to the primary pedestrian's resolved line.
+    args.extra_peds_resolved = []
+    if args.extra_ped:
+        primary_spawn = tuple(args.spawn)
+        primary_dest = tuple(args.ped_goal) if args.ped_goal is not None else tuple(args.spawn[:3])
+        wx, wz = primary_dest[0] - primary_spawn[0], primary_dest[2] - primary_spawn[2]
+        wn = math.hypot(wx, wz) or 1.0
+        wx, wz = wx / wn, wz / wn
+        for spec in args.extra_ped:
+            kv = dict(item.split("=", 1) for item in spec.split(",") if "=" in item)
+            lateral = float(kv.get("lateral", 0.0))
+            along = float(kv.get("along", 0.0))
+            sp, de = resolve_extra_pedestrian_geometry(primary_spawn, primary_dest, ROBOT_START, bearing_goal, lateral)
+            # along > 0: further back along its own walking direction (further from the robot).
+            sp = (sp[0] - wx * along, sp[1], sp[2] - wz * along, sp[3])
+            de = (de[0] - wx * along, de[1], de[2] - wz * along)
+            keys = kv.get("keys", "")
+            if keys:
+                # Scripted walker: spawn on its first key (robot frame -> world), goal on its last.
+                tx, tz = bearing_goal[0] - ROBOT_START[0], bearing_goal[2] - ROBOT_START[2]
+                tn = math.hypot(tx, tz) or 1.0
+                tx, tz = tx / tn, tz / tn
+                lx, lz = -tz, tx   # robot's left
+                pts = [tuple(float(v) for v in k.split(":")) for k in keys.split("|")]
+                pts.sort()
+                def world(px, pz):
+                    return (ROBOT_START[0] + tx * px + lx * pz, spawn_y_for_extras, ROBOT_START[2] + tz * px + lz * pz)
+                spawn_y_for_extras = sp[1]
+                w0, w1 = world(pts[0][1], pts[0][2]), world(pts[-1][1], pts[-1][2])
+                hd = (pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]) if len(pts) > 1 else (1.0, 0.0)
+                yaw = math.degrees(math.atan2(tx * hd[0] + lx * hd[1], tz * hd[0] + lz * hd[1])) if hd != (0.0, 0.0) else 0.0
+                sp = (w0[0], w0[1], w0[2], yaw)
+                de = w1
+            args.extra_peds_resolved.append({
+                "appearance": kv.get("appearance", "male_adult_01"),
+                "personality": kv.get("personality", "Indifferent").capitalize(),
+                "spawnPose": {"x": sp[0], "y": sp[1], "z": sp[2], "yawDeg": sp[3]},
+                "goalPose": {"x": de[0], "y": de[1], "z": de[2], "yawDeg": 0.0},
+                "speed": float(kv.get("speed", 0.0)),
+                "phoneMode": kv.get("phone", ""),
+                "stroller": kv.get("stroller", "0") in ("1", "true", "yes"),
+                "assist": kv.get("assist", ""),
+                "assistRider": kv.get("rider", ""),
+                "reactionScript": kv.get("reaction", ""),
+                "reactionOnsetMeters": float(kv.get("onset", args.reaction_onset)),
+                "label": kv.get("label", ""),
+                "keys": keys,
+                "appearAt": float(kv.get("appear", -1)),
+                "vanishAt": float(kv.get("vanish", -1)),
+                "faceYaw": float(kv.get("face", 999)),
+                "lookAtRobot": kv.get("look", "0") in ("1", "true", "yes"),
+            })
 
     # Session 30R STEP 2: per-appearance real-world-speed default multipliers, same mechanism/
     # precedent as Session 29's scooter_user default (PedestrianModulator.walkSpeedMultiplier
@@ -2402,15 +2639,18 @@ def main():
     print("pedestrian goal: {}".format(args.ped_goal if args.ped_goal is not None else "(none -- hasPedGoalPose=false, dest==spawn)"))
 
     check_editor_lock()
-    ensure_ros_healthy(args.fresh_ros)
-    if args.warmup:
-        warmup_ros_session()
+    if not args.scripted_robot:
+        ensure_ros_healthy(args.fresh_ros)
+        if args.warmup:
+            warmup_ros_session()
 
     # Session 31 FIX 1: --profile scoring also tunes TEB's own avoidance-onset clearance (not just
     # the SLATE trigger distance) -- see TEB_SCORING_MIN_OBSTACLE_DIST's comment for the screening
     # data. 'arc' explicitly resets to the compiled-in TEB defaults, so a scoring trial earlier in
     # the same long-lived ROS session never leaks into a later arc trial's behavior.
-    if args.profile == "scoring" and args.personality.lower() == "assertive":
+    if args.scripted_robot:
+        pass  # no planner in the loop
+    elif args.profile == "scoring" and args.personality.lower() == "assertive":
         # Session 32 FIX A/B SAFETY OVERRIDE: assertive's own straight-line guardian (FIX B)
         # removes an entire safety degree of freedom other personalities still have (the
         # pedestrian's own social-force compliance/yielding) -- empirically, combining FIX A's
@@ -2492,7 +2732,7 @@ def main():
     # landed the pedestrian at the requested range and that the approach closes monotonically
     # (noise-tolerant) rather than erratically.
     dist0_ok, monotonic_ok, approach_detail = trial_lib.check_approach_geometry(
-        out_dir / "frames.csv", args.ped_distance)
+        out_dir / "frames.csv", args.capture_distance or args.ped_distance)
     approach_ok = dist0_ok and monotonic_ok
     eprint("[run_trial] approach geometry gate: {} ({})".format(
         "OK" if approach_ok else "FAILED", approach_detail))
@@ -2500,7 +2740,11 @@ def main():
     # Session 14 (SLATE v2, THE PERMANENT TRIGGER-SPEED GATE): confirms the video's t=0 shows the
     # robot cruising (>=0.3 m/s), not standing -- the failure mode Session 13's fixed-instant
     # slate produced (goal published from a standing start, see REPORT.md Session 13 Step 3).
-    trigger_ok, trigger_detail = trial_lib.check_trigger_speed(out_dir / "meta.json")
+    # The WSL workstation's sim_ws caps the robot at 0.3 m/s, so a cruising robot sits right on the
+    # default 0.3 threshold; SEAN_MIN_TRIGGER_SPEED lowers it there (run_trial_wsl.sh).
+    trigger_ok, trigger_detail = trial_lib.check_trigger_speed(
+        out_dir / "meta.json", min_speed=(0.8 * args.scripted_robot if args.scripted_robot
+                                           else float(os.environ.get("SEAN_MIN_TRIGGER_SPEED", "0.3"))))
     eprint("[run_trial] trigger-speed gate: {} ({})".format(
         "OK" if trigger_ok else "FAILED", trigger_detail))
 

@@ -48,6 +48,9 @@ namespace SEAN.AutoTrial
         // the head-on pass actually occurs, and is robust to any scenario's spawn geometry.
         [HideInInspector] public Transform pedestrian;
         [HideInInspector] public float buildWhenDistanceBelow = 12.0f;
+        // Scripted-robot mode: the robot's fixed line direction. With a lateral pass offset the
+        // robot->pedestrian vector is skewed off the travel axis, so the walls follow this instead.
+        [HideInInspector] public Vector3 bearingOverride = Vector3.zero;
         private bool built;
 
         void Update()
@@ -69,7 +72,7 @@ namespace SEAN.AutoTrial
             Vector3 center = (robotPos + pedPos) * 0.5f;
             center.y = 0f;
             // Corridor axis is the robot's direction of travel, i.e. toward the pedestrian.
-            Build(center, toPed);
+            Build(center, bearingOverride.sqrMagnitude > 1e-6f ? bearingOverride : toPed);
         }
 
         /// <summary>
